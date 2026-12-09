@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {normalizeUsername,bodyColors,lookupPublicProfile} from '../server/public-profile.js';
+test('username input is restricted',()=>{assert.equal(normalizeUsername(' @Example_1 '),'Example_1');assert.equal(normalizeUsername('https://evil.com'),null);assert.equal(normalizeUsername('a b'),null);});
+test('public body colors are allowlisted',()=>{assert.deepEqual(bodyColors({bodyColors:{headColor3:'AABBCC',torsoColor3:'#123456',leftArmColor3:'red',secret:'abc'}}),{headColor:'#aabbcc',torsoColor:'#123456'});});
+test('public profile uses only documented unauthenticated routes, tolerates unavailable assets',async()=>{
+ const calls=[];const fetcher=async(url,opts)=>{calls.push({url,opts});if(url.includes('/usernames/'))return {ok:true,json:async()=>({data:[{id:123,name:'Example',displayName:'Example display'}]})};if(url.includes('avatar-headshot'))return {ok:true,json:async()=>({data:[{targetId:123,state:'Completed',imageUrl:'https://tr.rbxcdn.com/a'}]})};if(url.includes('/v2/avatar/'))return {ok:true,json:async()=>({bodyColors:{headColor3:'112233'}})};return {ok:false,status:503};};
+ const p=await lookupPublicProfile('example',fetcher);assert.equal(p.publicOnly,true);assert.equal(p.picture,'https://tr.rbxcdn.com/a');assert.equal(p.avatarPicture,null);assert.deepEqual(p.colors,{headColor:'#112233'});assert.equal(calls.length,4);assert.ok(calls.every(c=>!c.opts.headers?.Authorization&&!c.opts.headers?.['x-api-key']&&!c.url.includes('avatar-3d')));assert.equal(p.access_token,undefined);
+});
+test('unknown user is not silently fabricated',async()=>{await assert.rejects(lookupPublicProfile('unknown',async()=>({ok:true,json:async()=>({data:[]})})),{status:404});});

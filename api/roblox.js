@@ -1,4 +1,5 @@
 import {BASE,random,challenge,seal,unseal,config,exchange,readJson,cdnUrl,assetUrl} from '../server/roblox-auth.js';
+import {lookupPublicProfile} from '../server/public-profile.js';
 const FLOW='__Host-trblox-flow',SESSION='__Host-trblox-profile';
 function cookies(req){return Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split(/=(.*)/s).slice(0,2)).filter(x=>x.length===2));}
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
@@ -10,7 +11,12 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
  let action='';
  try{
- const url=new URL(req.url,'https://t-rblox.vercel.app');action=url.searchParams.get('action')||'session';const c=config(),cs=cookies(req);
+ const url=new URL(req.url,'https://t-rblox.vercel.app');action=url.searchParams.get('action')||'session';
+ if(action==='public-profile'&&req.method==='GET'){
+  // Anonymous read-only public data. Never issues an auth session or accesses key-backed endpoints.
+  try{return json(res,200,{profile:await lookupPublicProfile(url.searchParams.get('username'))});}catch(e){return json(res,e.status===400||e.status===404?e.status:502,{error:e.status===400||e.status===404?e.message:'Roblox public profile service unavailable'});}
+ }
+ const c=config(),cs=cookies(req);
  if(action==='session'&&req.method==='GET'){const session=c?unseal(cs[SESSION],c.key,'profile'):null;return json(res,200,{configured:!!c,profile:session?.profile||null,avatarConfigured:!!process.env.ROBLOX_AVATAR_API_KEY});}
  if(!c)return json(res,503,{error:'Roblox OAuth is not configured on this deployment'});
  if(action==='login'&&req.method==='GET'){

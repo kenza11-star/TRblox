@@ -28,3 +28,6 @@ Ribbon tabs Home, Model, Terrain, Script, Test, View. Searchable local Toolbox, 
 
 ## V0.3 — Account + playtest
 See [ROBLOX_SETUP.md](ROBLOX_SETUP.md) for optional official account linking and avatar API configuration. Play now starts the fullscreen local character controller; Test > Physics only preserves the old simulation. Real avatar mesh is beta and not rigged; guest has procedural limbs. The existing cloud API remains unchanged.
+
+## V0.3.1 public profile
+The default UI now selects public Roblox profiles without OAuth, not account sign-in. No additional ENV variables. The local player uses available public body colors and the public profile HUD; the original rigged avatar is not loaded. See ROBLOX_SETUP.md. The prior OAuth server remains separately configured only if eligible; no public profile grants authorization.

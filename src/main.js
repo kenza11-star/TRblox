@@ -2,7 +2,7 @@ import './style.css';
 import {layout,icon} from './layout.js';
 import {Viewport} from './viewport.js';
 import {Player} from './player.js';
-import {getAccount,loginAccount,logoutAccount} from './account.js';
+import {savedUsername,saveUsername,fetchPublicProfile} from './public-profile.js';
 import {StudioAPI,BACKEND,download} from './api.js';
 import {SERVICES,CLASSES,PARTS,SCRIPTS,MATERIALS,uid,clone,root,defaults,isPart,makeProject,applyLocal,prefab,recipeSource,arrayOps,validateNumber} from './model.js';
 const $=id=>document.getElementById(id);
@@ -10,7 +10,7 @@ const el=(tag,attrs={},children=[])=>{const e=document.createElement(tag);for(co
 const btn=(text,fn,cls='')=>el('button',{text,class:cls,onclick:fn,type:'button'});
 const app=$('app');app.innerHTML=layout();
 const api=new StudioAPI();let cloud=false,project=null,selected=null,mode='select',busy=false,dragging=false,playing=false,tab='output',snap=true,wire=false,gravity=196.2;
-let account=null,accountConfigured=false,avatarConfigured=false,accountLoading=false,player=null,playFullscreen=false;
+let account=null,accountLoading=false,player=null,playFullscreen=false;
 let capabilities=null,logs=[],undo=[],redo=[],polling=false,epoch=0,collapsed=new Set();
 const KEY='trblox-local-v1';
 function loadLocal(){try{const p=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(p)?p.filter(x=>x?.scene?.instances?.length):[];}catch{return [];}}
@@ -84,7 +84,7 @@ function stopPlay(){
 function startPlay(){
  if(!viewport||busy||dragging)return;if(playing){stopPlay();return;}
  if(!viewport.meshes.size){log('Add a baseplate or map before playing',true);return;}
- try{viewport.startPhysics(gravity);playing=true;app.classList.add('play-mode');$('playHUD').classList.remove('hidden');$('playName').textContent=account?.displayName||'Guest';$('playView').textContent='1st person';
+ try{viewport.startPhysics(gravity);playing=true;app.classList.add('play-mode');$('playHUD').classList.remove('hidden');$('playName').textContent=account?account.displayName+' · preview':'Guest';const pp=$('playPicture');pp.hidden=!account?.picture;if(account?.picture)pp.src=account.picture;else pp.removeAttribute('src');$('playView').textContent='1st person';
  player=new Player(viewport,{stick:$('playStick'),nub:$('playNub'),jump:$('playJump'),view:$('playView'),respawn:$('playRespawn'),look:$('playLook')},account,s=>{$('playStatus').textContent=s;});viewport.player=player;
  if(!document.fullscreenElement&&document.documentElement.requestFullscreen){void document.documentElement.requestFullscreen().then(()=>{if(playing&&player)playFullscreen=true;else if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});}).catch(()=>{});}
  $('run').innerHTML=icon('stop')+'<span>Stop</span>';render();log('Local playtest started');
@@ -92,9 +92,26 @@ function startPlay(){
 }
 $('run').onclick=startPlay;$('returnEditor').onclick=stopPlay;
 $('simulateOnly').onclick=()=>{if(!viewport||busy||dragging)return;if(playing){stopPlay();return;}viewport.startPhysics(gravity);playing=true;$('run').innerHTML=icon('stop')+'<span>Stop</span>';render();log('Physics-only preview');};
-async function refreshAccount(){if(accountLoading)return;accountLoading=true;try{const a=await getAccount();account=a.profile;accountConfigured=a.configured;avatarConfigured=a.avatarConfigured;$('accountName').textContent=account?.username||'Roblox Login';$('robloxAccount').title=account?'Roblox: '+account.username:'Connect Roblox account';const img=$('accountPicture');img.hidden=!account?.picture;if(account?.picture)img.src=account.picture;else img.removeAttribute('src');}catch{account=null;accountConfigured=false;avatarConfigured=false;$('accountPicture').hidden=true;$('accountName').textContent='Roblox Login';}finally{accountLoading=false;}}
-$('robloxAccount').onclick=()=>{if(playing)return;if(account){const content=[el('strong',{text:account.displayName}),el('div',{text:'@'+account.username}),el('p',{class:'notice',text:avatarConfigured?'3D avatar API configured; actual availability is checked during playtest.':'3D avatar API not configured; guest fallback during playtest.'})];if(account.profile)content.push(el('a',{href:account.profile,target:'_blank',rel:'noopener noreferrer',text:'Open Roblox profile'}));modal('Roblox account',content,[btn('Refresh',guarded(async()=>{await refreshAccount();$('dialog').close();})),btn('Logout',guarded(async()=>{await logoutAccount();await refreshAccount();$('dialog').close();}))]);}else if(accountConfigured){modal('Connect Roblox',[el('p',{class:'notice',text:'Sign in on the official Roblox page in a new tab, then return here. This links only your profile, not your studio permissions.'})],[btn('Continue to Roblox',()=>{loginAccount();$('dialog').close();},'primary')]);}else modal('Roblox account',[el('p',{class:'notice',text:'Roblox OAuth needs ROBLOX_CLIENT_ID, ROBLOX_CLIENT_SECRET and ROBLOX_SESSION_SECRET on the frontend deployment. See ROBLOX_SETUP.md. No password or Roblox cookie is requested by TRblox.'})],[]);};
-window.addEventListener('focus',()=>void refreshAccount());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshAccount();});void refreshAccount();
+function renderPublicProfile(){
+ $('accountName').textContent=account?.username||'Roblox Profile';$('robloxAccount').title=account?'Selected public profile: '+account.username:'Select Roblox public profile';
+ const img=$('accountPicture');img.hidden=!account?.picture;if(account?.picture)img.src=account.picture;else img.removeAttribute('src');
+}
+async function choosePublicProfile(name){
+ if(accountLoading)return;accountLoading=true;try{const next=await fetchPublicProfile(name);account=next;saveUsername(next.username);renderPublicProfile();log('Public Roblox profile selected · not signed in');}finally{accountLoading=false;}
+}
+function profileDialog(){
+ if(playing)return;
+ const input=el('input',{placeholder:'Roblox username',value:account?.username||savedUsername(),maxlength:'21',autocomplete:'off',autocapitalize:'none'});
+ const content=[el('p',{class:'notice',text:'Pilih profil publik untuk preview. Ini bukan login, verifikasi kepemilikan akun, atau akses game.'})];
+ if(account){const card=el('div',{class:'public-profile-preview'});if(account.avatarPicture){const im=el('img',{src:account.avatarPicture,alt:'Public Roblox avatar thumbnail',referrerpolicy:'no-referrer'});card.append(im);}card.append(el('div',{},[el('strong',{text:account.displayName}),el('div',{text:'@'+account.username}),el('div',{class:'notice',text:'Public profile · not verified'})]));content.push(card);}
+ content.push(el('label',{text:'Username'},[input]),el('p',{class:'notice',text:'Playtest uses a local animated character with available public body colors; it is not the original rigged Roblox avatar.'}));
+ const apply=btn('Use profile',guarded(async()=>{if(accountLoading)return;apply.disabled=true;try{await choosePublicProfile(input.value);$('dialog').close();}finally{apply.disabled=false;}}),'primary');
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply.click();}});
+ const actions=[apply];if(account)actions.unshift(btn('Remove profile',()=>{account=null;saveUsername('');renderPublicProfile();$('dialog').close();log('Public profile removed');}));
+ modal('Roblox public profile',content,actions);
+}
+$('robloxAccount').onclick=profileDialog;
+renderPublicProfile();const previousProfile=savedUsername();if(previousProfile)void choosePublicProfile(previousProfile).catch(handle);
 $('focus').onclick=$('frame').onclick=()=>viewport?.focus();$('grid').onclick=()=>{if(viewport){viewport.setGrid(!viewport.grid.visible);$('grid').classList.toggle('active',viewport.grid.visible);}};$('wire').onclick=()=>{wire=!wire;viewport?.setWire(wire);$('wire').classList.toggle('active',wire);};$('snap').onclick=()=>{snap=!snap;$('snap').classList.toggle('active',snap);viewport?.setSnap(snap,Number($('step').value));};$('step').onchange=()=>viewport?.setSnap(snap,Number($('step').value));$('view').onchange=()=>viewport?.setView($('view').value);document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{$('view').value=b.dataset.view;viewport?.setView(b.dataset.view);});document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openPanel(b.dataset.tab));$('closePanel').onclick=()=>{$('panel').classList.toggle('open');if($('panel').classList.contains('open'))renderPanel();};
 window.addEventListener('keydown',e=>{if(playing){if(e.key==='Escape'){e.preventDefault();stopPlay();}return;}if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dialog').open)return;const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();history(!e.shiftKey);}else if((e.ctrlKey||e.metaKey)&&k==='s'){e.preventDefault();void snapshot().catch(handle);}else if(k==='delete')$('delete').click();else if(k==='f')viewport?.focus();else if({q:1,w:1,e:1,r:1}[k])setMode({q:'select',w:'translate',e:'rotate',r:'scale'}[k]);});
 if(innerWidth<=650)$('workspace').classList.add('no-left','no-right');else if(innerWidth<780)$('workspace').classList.add('no-left');
