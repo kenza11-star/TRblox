@@ -24,8 +24,8 @@ export function profileFrom(p){
 export function cdnUrl(s){try{const u=new URL(s);return u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&!u.search&&!u.hash&&/^(?:[a-z0-9-]+\.)?rbxcdn\.com$/.test(u.hostname)?u.href:null;}catch{return null;}}
 export function assetUrl(s){
  const direct=cdnUrl(s);if(direct)return direct;
- if(typeof s!=='string'||!/^(?:[A-Za-z0-9]+-)?[a-fA-F0-9]{32,64}$/.test(s))return null;
- const hex=s.split('-').at(-1);let bucket=31;for(const c of hex.slice(0,32))bucket^=parseInt(c,16);
+ if(typeof s!=='string'||!/^(?:[A-Za-z0-9]+-){0,2}[a-fA-F0-9]{32}(?:-[A-Za-z0-9]+)?$/.test(s))return null;
+ const match=s.match(/[a-fA-F0-9]{32}/);let bucket=31;for(const c of s.slice(0,match.index+32))bucket^=c.charCodeAt(0);
  return 'https://t'+(bucket%8)+'.rbxcdn.com/'+s;
 }
 export async function readJson(url,opts={},fetcher=fetch){

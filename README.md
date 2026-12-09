@@ -31,3 +31,6 @@ See [ROBLOX_SETUP.md](ROBLOX_SETUP.md) for optional official account linking and
 
 ## V0.3.1 public profile
 The default UI now selects public Roblox profiles without OAuth, not account sign-in. No additional ENV variables. The local player uses available public body colors and the public profile HUD; the original rigged avatar is not loaded. See ROBLOX_SETUP.md. The prior OAuth server remains separately configured only if eligible; no public profile grants authorization.
+
+## V0.3.2
+Optional public avatar 3D thumbnail loader, restricted to a configured user ID and dedicated server thumbnail:read API key. See ROBLOX_SETUP.md. Mobile joystick deadzone, pinch/zoom buttons, camera obstacle handling, jump buffering, and checker baseplate preview. No changes to the cloud scene schema. Avatar and browser testing require deployment.

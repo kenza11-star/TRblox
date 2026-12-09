@@ -1,5 +1,6 @@
 import {BASE,random,challenge,seal,unseal,config,exchange,readJson,cdnUrl,assetUrl} from '../server/roblox-auth.js';
 import {lookupPublicProfile} from '../server/public-profile.js';
+import {avatarConfig,publicAvatarManifest,publicAssetTicket} from '../server/public-avatar.js';
 const FLOW='__Host-trblox-flow',SESSION='__Host-trblox-profile';
 function cookies(req){return Object.fromEntries((req.headers.cookie||'').split(';').map(x=>x.trim().split(/=(.*)/s).slice(0,2)).filter(x=>x.length===2));}
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
@@ -13,8 +14,18 @@ export default async function handler(req,res){
  try{
  const url=new URL(req.url,'https://t-rblox.vercel.app');action=url.searchParams.get('action')||'session';
  if(action==='public-profile'&&req.method==='GET'){
-  // Anonymous read-only public data. Never issues an auth session or accesses key-backed endpoints.
-  try{return json(res,200,{profile:await lookupPublicProfile(url.searchParams.get('username'))});}catch(e){return json(res,e.status===400||e.status===404?e.status:502,{error:e.status===400||e.status===404?e.message:'Roblox public profile service unavailable'});}
+  // Public profile lookup never issues an authentication session.
+  try{const profile=await lookupPublicProfile(url.searchParams.get('username'));const cfg=avatarConfig();return json(res,200,{profile:{...profile,avatar3dEnabled:!!cfg&&cfg.id===profile.id}});}catch(e){return json(res,e.status===400||e.status===404?e.status:502,{error:e.status===400||e.status===404?e.message:'Roblox public profile service unavailable'});}
+ }
+ if(action==='public-avatar'&&req.method==='GET'){
+ try{return json(res,200,await publicAvatarManifest(url.searchParams.get('userId'),avatarConfig()));}catch(e){return json(res,e.status||502,{error:e.status?e.message:'Roblox 3D avatar service unavailable'});}
+ }
+ if(action==='public-avatar-asset'&&req.method==='GET'){
+ const a=publicAssetTicket(url.searchParams.get('ticket'),avatarConfig());if(!a)return json(res,403,{error:'Invalid or expired avatar asset ticket'});
+ const r=await fetch(a.url,{redirect:'error',signal:AbortSignal.timeout(12000)});if(!r.ok)return json(res,502,{error:'Avatar CDN HTTP '+r.status});
+ const body=await bounded(r,4_000_000);let mime='text/plain; charset=utf-8';
+ if(a.kind==='texture'){if(body.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))mime='image/png';else if(body[0]===255&&body[1]===216)mime='image/jpeg';else if(body.toString('ascii',0,4)==='RIFF'&&body.toString('ascii',8,12)==='WEBP')mime='image/webp';else return json(res,502,{error:'Unsupported avatar texture format'});}
+ res.setHeader('Content-Type',mime);res.statusCode=200;return res.end(body);
  }
  const c=config(),cs=cookies(req);
  if(action==='session'&&req.method==='GET'){const session=c?unseal(cs[SESSION],c.key,'profile'):null;return json(res,200,{configured:!!c,profile:session?.profile||null,avatarConfigured:!!process.env.ROBLOX_AVATAR_API_KEY});}

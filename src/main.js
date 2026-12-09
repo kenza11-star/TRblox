@@ -85,7 +85,7 @@ function startPlay(){
  if(!viewport||busy||dragging)return;if(playing){stopPlay();return;}
  if(!viewport.meshes.size){log('Add a baseplate or map before playing',true);return;}
  try{viewport.startPhysics(gravity);playing=true;app.classList.add('play-mode');$('playHUD').classList.remove('hidden');$('playName').textContent=account?account.displayName+' · preview':'Guest';const pp=$('playPicture');pp.hidden=!account?.picture;if(account?.picture)pp.src=account.picture;else pp.removeAttribute('src');$('playView').textContent='1st person';
- player=new Player(viewport,{stick:$('playStick'),nub:$('playNub'),jump:$('playJump'),view:$('playView'),respawn:$('playRespawn'),look:$('playLook')},account,s=>{$('playStatus').textContent=s;});viewport.player=player;
+ player=new Player(viewport,{stick:$('playStick'),nub:$('playNub'),jump:$('playJump'),view:$('playView'),respawn:$('playRespawn'),look:$('playLook'),zoomIn:$('playZoomIn'),zoomOut:$('playZoomOut')},account,s=>{$('playStatus').textContent=s;});viewport.player=player;
  if(!document.fullscreenElement&&document.documentElement.requestFullscreen){void document.documentElement.requestFullscreen().then(()=>{if(playing&&player)playFullscreen=true;else if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});}).catch(()=>{});}
  $('run').innerHTML=icon('stop')+'<span>Stop</span>';render();log('Local playtest started');
  }catch(e){stopPlay();handle(e);}
@@ -103,8 +103,8 @@ function profileDialog(){
  if(playing)return;
  const input=el('input',{placeholder:'Roblox username',value:account?.username||savedUsername(),maxlength:'21',autocomplete:'off',autocapitalize:'none'});
  const content=[el('p',{class:'notice',text:'Pilih profil publik untuk preview. Ini bukan login, verifikasi kepemilikan akun, atau akses game.'})];
- if(account){const card=el('div',{class:'public-profile-preview'});if(account.avatarPicture){const im=el('img',{src:account.avatarPicture,alt:'Public Roblox avatar thumbnail',referrerpolicy:'no-referrer'});card.append(im);}card.append(el('div',{},[el('strong',{text:account.displayName}),el('div',{text:'@'+account.username}),el('div',{class:'notice',text:'Public profile · not verified'})]));content.push(card);}
- content.push(el('label',{text:'Username'},[input]),el('p',{class:'notice',text:'Playtest uses a local animated character with available public body colors; it is not the original rigged Roblox avatar.'}));
+ if(account){const card=el('div',{class:'public-profile-preview'});if(account.avatarPicture){const im=el('img',{src:account.avatarPicture,alt:'Public Roblox avatar thumbnail',referrerpolicy:'no-referrer'});card.append(im);}card.append(el('div',{},[el('strong',{text:account.displayName}),el('div',{text:'@'+account.username}),el('div',{class:'notice',text:'Public profile · not verified'}),el('div',{class:'notice',text:'User ID: '+account.id}),btn('Copy User ID',guarded(async()=>{await navigator.clipboard.writeText(account.id);log('User ID copied');}))]));content.push(card);}
+ content.push(el('label',{text:'Username'},[input]),el('p',{class:'notice',text:account?.avatar3dEnabled?'3D avatar API is enabled for this profile. The original thumbnail mesh is not rigged.':'Guest fallback. For original 3D appearance, set ROBLOX_AVATAR_API_KEY and ROBLOX_AVATAR_USER_ID on TRblox Vercel.'}));
  const apply=btn('Use profile',guarded(async()=>{if(accountLoading)return;apply.disabled=true;try{await choosePublicProfile(input.value);$('dialog').close();}finally{apply.disabled=false;}}),'primary');
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply.click();}});
  const actions=[apply];if(account)actions.unshift(btn('Remove profile',()=>{account=null;saveUsername('');renderPublicProfile();$('dialog').close();log('Public profile removed');}));
