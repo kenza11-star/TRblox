@@ -34,3 +34,6 @@ The default UI now selects public Roblox profiles without OAuth, not account sig
 
 ## V0.3.2
 Optional public avatar 3D thumbnail loader, restricted to a configured user ID and dedicated server thumbnail:read API key. See ROBLOX_SETUP.md. Mobile joystick deadzone, pinch/zoom buttons, camera obstacle handling, jump buffering, and checker baseplate preview. No changes to the cloud scene schema. Avatar and browser testing require deployment.
+
+## V0.3.3 — built-in Classic R6 character
+Supersedes external avatar loading from V0.3.2. Playtest is independent of Roblox profile, avatar key and numeric user ID. See ROBLOX_SETUP.md. Fullscreen controls and existing editor/cloud integration remain unchanged. External avatar endpoints now return 410.

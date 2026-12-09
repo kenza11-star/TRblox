@@ -13,9 +13,11 @@ export default async function handler(req,res){
  let action='';
  try{
  const url=new URL(req.url,'https://t-rblox.vercel.app');action=url.searchParams.get('action')||'session';
+ // The built-in Classic R6 player requires no external avatar assets or key.
+ if(['public-avatar','public-avatar-asset','avatar','asset'].includes(action))return json(res,410,{error:'External avatar loader disabled; use the built-in classic character'});
  if(action==='public-profile'&&req.method==='GET'){
   // Public profile lookup never issues an authentication session.
-  try{const profile=await lookupPublicProfile(url.searchParams.get('username'));const cfg=avatarConfig();return json(res,200,{profile:{...profile,avatar3dEnabled:!!cfg&&cfg.id===profile.id}});}catch(e){return json(res,e.status===400||e.status===404?e.status:502,{error:e.status===400||e.status===404?e.message:'Roblox public profile service unavailable'});}
+  try{const profile=await lookupPublicProfile(url.searchParams.get('username'));return json(res,200,{profile:{...profile,avatar3dEnabled:false}});}catch(e){return json(res,e.status===400||e.status===404?e.status:502,{error:e.status===400||e.status===404?e.message:'Roblox public profile service unavailable'});}
  }
  if(action==='public-avatar'&&req.method==='GET'){
  try{return json(res,200,await publicAvatarManifest(url.searchParams.get('userId'),avatarConfig()));}catch(e){return json(res,e.status||502,{error:e.status?e.message:'Roblox 3D avatar service unavailable'});}
