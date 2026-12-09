@@ -67,3 +67,5 @@
 .texture-paint-layout{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:8px;align-items:start}.texture-map{width:100%;height:auto;aspect-ratio:1;border:1px solid #414952;touch-action:none;image-rendering:auto}@media(max-width:520px){.texture-paint-layout{grid-template-columns:minmax(0,1fr)}.texture-map{max-width:220px}}
 
 .gui-design-surface,.gui-design-surface .gui-object{touch-action:none;user-select:none}.gui-design-surface .gui-object{cursor:move}.reference-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.reference-tile{display:grid;gap:5px;min-width:0}.reference-tile input{width:100%;min-width:0}.reference-image{width:100%;height:auto;background:#1d2228;border:1px solid #414952}@media(max-width:600px){.reference-grid{grid-template-columns:1fr}.reference-image{max-width:180px}}
+
+.dialog-error{margin:8px 0 0;padding:8px;border:1px solid #a45353;background:#332526;color:#f4c2c2;overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px}

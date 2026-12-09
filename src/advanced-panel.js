@@ -3,7 +3,8 @@ import {renderExpansion} from './expansion-panel.js';
 import {ADVANCED,GUI_OBJECTS,generateWorld,boxBoolean,extrudePolygon,buildRig,auditScene} from './advanced.js';
 import {guiPreview} from './advanced-preview.js';
 import {importGeometry} from './model-import.js';
-export function renderAdvanced(host,{project,selected,mutate,select,root,uid,modal,el,btn,guarded,handle,log,viewport,getProject}){
+export function renderAdvanced(host,{project,selected,mutate:apply,select,root,uid,modal,el,btn,guarded,handle,log,viewport,getProject}){
+ const mutate=(ops,options)=>{const p=getProject();if(!p||p.id!==project.id||p.revision!==project.revision)throw Error('Scene changed. Reopen the tool.');return apply(ops,options);};
  const ws=root(project).id,fields=(spec)=>spec.map(([label,val,type='number'])=>({label,input:el('input',{type,value:val,'aria-label':label})})),read=a=>a.map(x=>x.input.value),form=(title,spec,run)=>{const a=fields(spec);modal(title,a.map(x=>el('label',{text:x.label},[x.input])),[btn('Apply',guarded(async()=>{if(a.some(x=>!x.input.value.trim()))throw Error('Fill all fields');const ops=run(read(a));if(!ops.length)throw Error('Empty result');if(await mutate(ops))document.getElementById('dialog').close();}),'primary')]);};
  const add=(cls,parentId,properties={},name=cls)=>({type:'create',id:uid(),className:cls,parentId,name,properties});
  const row=(title,children)=>{host.append(el('strong',{text:title}),el('div',{class:'advanced-buttons'},children));};

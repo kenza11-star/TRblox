@@ -117,3 +117,6 @@ Avoids full scene synchronization for UI-only renders, bounds concurrent GLB loa
 
 ### V9.0-dev.8 session and browser checks
 Session requests are generation-scoped; old 401s cannot lock a newer session. Logout and snapshot restore serialize mutations, stale character loads are rejected, and viewport material settings are reapplied only when relevant part properties change or a restore requires it. Browser smoke tests run the production bundle in Chromium with a mocked project API, no real credentials or Roblox calls.
+
+### V9.0-dev.9 interaction fixes
+Pin CI to Ubuntu 24.04 for the Playwright version in use. Advanced and AI 3D follow selection; open panels refresh on project changes. Stale Advanced actions and Luau source overwrites are rejected, failed transforms restore the authoring scene, and errors are shown inside dialogs instead of only in the status bar.
