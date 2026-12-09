@@ -1,21 +1,23 @@
 import {validateSequences} from './timeline.js';
+import {ADVANCED,AUDIO_FIELDS,advancedDefaults,advancedParent,validateAdvanced,validateAdvancedScene} from './advanced.js';
 import {PART_EXT,EXT_CLASSES,extensionFields,extDefaults,validateExt} from './visual-contract.js';
 export const SERVICES=['Workspace','Lighting','ReplicatedStorage','ServerStorage','ServerScriptService','StarterGui','StarterPack','StarterPlayer','SoundService'];
 export const PARTS=['Part','WedgePart','SpawnLocation'];
 export const SCRIPTS=['Script','LocalScript','ModuleScript'];
 export const MATERIALS=['Plastic','SmoothPlastic','Neon','Wood','WoodPlanks','Marble','Slate','Concrete','Granite','Brick','Pebble','Cobblestone','Rock','Sandstone','Basalt','Metal','DiamondPlate','CorrodedMetal','Foil','Grass','Sand','Fabric','Snow','Mud','Ground','Glass','Ice'];
-export const CLASSES=[...PARTS,'Model','Folder',...SCRIPTS,'Attachment','PointLight','SpotLight','SurfaceLight','Sound','Decal','SpecialMesh',...Object.keys(EXT_CLASSES)];
+export const CLASSES=[...PARTS,'Model','Folder',...SCRIPTS,'Attachment','PointLight','SpotLight','SurfaceLight','Sound','Decal','SpecialMesh',...Object.keys(EXT_CLASSES),...Object.keys(ADVANCED)];
 export const uid=()=>globalThis.crypto.randomUUID();
 export const clone=x=>structuredClone(x);
 export const isPart=n=>!!n&&PARTS.includes(n.className);
 export const root=(p,c='Workspace')=>p?.scene.instances.find(n=>n.service&&n.className===c);
 export function defaults(cls){
  if(Object.hasOwn(EXT_CLASSES,cls))return extDefaults(EXT_CLASSES[cls]);
+ if(Object.hasOwn(ADVANCED,cls))return advancedDefaults(cls);
  if(PARTS.includes(cls))return {Position:[0,2,0],Orientation:[0,0,0],Size:[4,1,2],Color:[.64,.64,.64],Material:'Plastic',Anchored:true,CanCollide:true,Transparency:0,Reflectance:0,CastShadow:true,...(cls==='Part'?{Shape:'Block'}:cls==='SpawnLocation'?{Neutral:true,Duration:0}:{})};
  if(SCRIPTS.includes(cls))return cls==='ModuleScript'?{Source:'return {}'}:{Source:'',Disabled:true};
  if(cls==='Attachment')return {Position:[0,0,0],Orientation:[0,0,0]};
  if(cls.endsWith('Light'))return {Color:[1,1,1],Brightness:1,Range:12,Enabled:true,Shadows:false,...(cls==='PointLight'?{}:{Angle:45})};
- if(cls==='Sound')return {Volume:.5,Looped:false,PlaybackSpeed:1};
+ if(cls==='Sound')return {Volume:.5,Looped:false,PlaybackSpeed:1,...Object.fromEntries(Object.entries(AUDIO_FIELDS).map(([k,d])=>[k,d.default]))};
  if(cls==='Decal')return {Transparency:0};
  if(cls==='SpecialMesh')return {MeshType:'FileMesh',Scale:[1,1,1],Offset:[0,0,0]};
  return {};
@@ -26,6 +28,8 @@ export function makeProject(name){
 }
 function checkParent(n,p){
  if(!p)throw Error('Parent tidak ditemukan');
+ if(!advancedParent(n.className,p.className))throw Error('Invalid '+n.className+' parent');
+ if(['StudioGeometry','StudioLogic','UICorner','UIStroke','Beam','Trail','Animation','Motor6D','Animator'].includes(p.className))throw Error('Unsupported child class');
  if(Object.hasOwn(EXT_CLASSES,p.className))throw Error('Visual nodes cannot contain children');
  if(['StudioSequence','StudioActor'].includes(n.className)&&p.className!=='Workspace')throw Error('Cinematic nodes require Workspace');
  if(n.className==='StudioEnvironment'&&p.className!=='Lighting')throw Error('Environment requires Lighting');
@@ -34,7 +38,7 @@ function checkParent(n,p){
  if(n.className.endsWith('Light')&&!isPart(p)&&p.className!=='Attachment')throw Error('Parent harus BasePart atau Attachment');
  if(!['Attachment','Decal','SpecialMesh','PointLight','SpotLight','SurfaceLight'].includes(n.className)&&['Script','LocalScript','ModuleScript','Sound','Decal','SpecialMesh','PointLight','SpotLight','SurfaceLight'].includes(p.className))throw Error('Parent tidak didukung');
 }
-function validateVisualProps(cls,props={}){const fields=extensionFields(cls);for(const [k,v] of Object.entries(props)){if(Object.hasOwn(fields,k))validateExt(fields[k],v);else if(Object.hasOwn(EXT_CLASSES,cls)||k.startsWith('PBR'))throw Error('Unsupported visual property '+k);}}
+function validateVisualProps(cls,props={}){const fields=extensionFields(cls),adv=ADVANCED[cls]|| (cls==='Sound'?AUDIO_FIELDS:null);if(adv){for(const [k,v] of Object.entries(props)){if(adv[k])validateAdvanced(adv[k],v);else if(ADVANCED[cls])throw Error('Unsupported '+cls+' property '+k);}}for(const [k,v] of Object.entries(props)){if(Object.hasOwn(fields,k))validateExt(fields[k],v);else if(Object.hasOwn(EXT_CLASSES,cls)||k.startsWith('PBR'))throw Error('Unsupported visual property '+k);}}
 export function applyLocal(project,ops){
  if(!ops.length||ops.length>500)throw Error('Maksimum 500 operasi');
  const next=clone(project),ns=next.scene.instances,find=id=>ns.find(n=>n.id===id),created=[];
@@ -57,7 +61,7 @@ export function applyLocal(project,ops){
    }else throw Error('Operasi tidak dikenal');
   }
  }
- validateSequences(ns);
+ validateSequences(ns);validateAdvancedScene(ns);
  if(ns.filter(n=>n.className==='StudioEnvironment').length>1)throw Error('Only one StudioEnvironment per project');
  if(ns.length>3000||JSON.stringify(next.scene).length>2400000)throw Error('Batas scene terlampaui');
  next.revision++;next.updated_at=new Date().toISOString();return {project:next,created};
