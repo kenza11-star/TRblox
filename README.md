@@ -92,3 +92,7 @@ Character / Rig adds 17-bone approximate A/T-pose humanoid auto skinning with fo
 
 ## V8.1 Code Studio
 Script > Three.js Code (or Code Studio bottom tab). Save named project StudioCode sources; MCP catalog/list/create/update tools. User-reviewed JS function body gets THREE, root, animations, log. DNA sample creates real meshes plus a spin clip. Build-generated standalone worker runs inside an opaque-origin iframe with restrictive CSP and no credential/API bridge, 15-second timeout, manual Run/Stop. Production build required. GLB/glTF output validated before preview/export; insert full local GLB or static editable mesh, then other formats via Import/Export. Arbitrary runtime shaders, postprocessing and code do not survive GLB. Source updates never auto-run; local drafts and saved project sources preserved. Browser sandbox/WebGL behavior requires deployed runtime verification.
+
+
+## V9 advanced studio (initial increment)
+Advanced panel adds connected seeded dungeons, Orbit/Dolly/Reveal camera paths, static scene lighting presets, editable inventory/lobby/quest GUI layouts, non-destructive physics fragment copies, and live renderer counters. Uses existing scene classes and mutation API. Native GUI behavior, dynamic destruction, weather simulation, neural modeling and graph editors are not included in this increment. Camera sequences are browser preview only. Renderer counters are not RAM measurements.
