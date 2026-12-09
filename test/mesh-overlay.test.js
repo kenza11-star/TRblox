@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {samplePlan} from '../src/mesh-overlay.js';
+test('vertex overlay samples within a fixed budget and never indexes past source',()=>{for(const counts of [[0,5,12],[8000,30000],[1000000,1,1],[]]){const p=samplePlan(counts,6000);assert.ok(p.reduce((n,x)=>n+x.count,0)<=6000);p.forEach((x,i)=>{if(x.count)assert.ok((x.count-1)*x.step<counts[i]);});}});

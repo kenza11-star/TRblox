@@ -7,6 +7,7 @@ import {StudioVisuals} from './visuals.js';
 import {TimelinePreview} from './timeline-preview.js';
 import {AdvancedPreview} from './advanced-preview.js';
 import {AssetScene} from './asset-library.js';
+import {MeshOverlay} from './mesh-overlay.js';
 const rad=Math.PI/180,deg=180/Math.PI;
 const rounded=x=>Math.round(x*10000)/10000;
 export class Viewport{
@@ -29,7 +30,7 @@ export class Viewport{
   this.canvas.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,id:e.pointerId,blocked:this.dragging||!!this.gizmo.axis};});
   this.canvas.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId||start.blocked||this.dragging||this.gizmo.axis||Math.hypot(e.clientX-start.x,e.clientY-start.y)>7||this.playing)return;const r=this.canvas.getBoundingClientRect();this.ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),this.camera);const hits=this.ray.intersectObjects([...this.meshes.values()],false);this.cb.select(hits[0]?.object.userData.id||null);});
   this.geometries={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,24,16),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2),Wedge:this.wedge()};
-  this.visuals=new StudioVisuals(this);this.timeline=new TimelinePreview(this);this.advanced=new AdvancedPreview(this);this.assets=new AssetScene(this);
+  this.visuals=new StudioVisuals(this);this.timeline=new TimelinePreview(this);this.advanced=new AdvancedPreview(this);this.assets=new AssetScene(this);this.meshOverlay=new MeshOverlay(this);
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(w<1||h<1)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.visuals.resize(w,h);});this.resize.observe(host);
   this.last=performance.now();this.frames=0;this.fpsAt=this.last;this.renderer.setAnimationLoop(t=>this.frame(t));
   this.setSnap(true,1);
@@ -70,6 +71,6 @@ export class Viewport{
  stopPhysics(project){this.playing=false;this.bodies=[];this.world=null;this.sync(project);}
  frame(t){const dt=Math.min(.05,Math.max(0,(t-this.last)/1000));this.last=t;
   if(this.playing&&this.world){this.physicsAccumulator=Math.min(5/60,(this.physicsAccumulator||0)+dt);while(this.physicsAccumulator>=1/60-1e-9){this.player?.before(1/60);this.world.step(1/60);this.player?.updateGrounded();this.physicsAccumulator=Math.max(0,this.physicsAccumulator-1/60);}for(const {body,m} of this.bodies){m.position.set(body.position.x,body.position.y,body.position.z);m.quaternion.set(body.quaternion.x,body.quaternion.y,body.quaternion.z,body.quaternion.w);}}
-  if(this.player)this.player.after(dt);else if(!this.timeline.active)this.orbit.update();this.timeline.frame(dt);this.advanced.frame(dt);this.assets.frame(dt);if(this.outline?.visible)this.outline.update();this.visuals.render(dt);this.frames++;if(t-this.fpsAt>1000){this.cb.stats?.(Math.round(this.frames*1000/(t-this.fpsAt)),this.meshes.size);this.frames=0;this.fpsAt=t;}
+  if(this.player)this.player.after(dt);else if(!this.timeline.active)this.orbit.update();this.timeline.frame(dt);this.advanced.frame(dt);this.assets.frame(dt);this.meshOverlay.frame(t);if(this.outline?.visible)this.outline.update();this.visuals.render(dt);this.frames++;if(t-this.fpsAt>1000){this.cb.stats?.(Math.round(this.frames*1000/(t-this.fpsAt)),this.meshes.size);this.frames=0;this.fpsAt=t;}
  }
 }
