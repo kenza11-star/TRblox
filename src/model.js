@@ -29,7 +29,7 @@ export function makeProject(name){
 function checkParent(n,p){
  if(!p)throw Error('Parent tidak ditemukan');
  if(!advancedParent(n.className,p.className))throw Error('Invalid '+n.className+' parent');
- if(['StudioGeometry','StudioLogic','UICorner','UIStroke','Beam','Trail','Animation','Motor6D','Animator'].includes(p.className))throw Error('Unsupported child class');
+ if(['StudioGeometry','StudioAsset','StudioLogic','UICorner','UIStroke','Beam','Trail','Animation','Motor6D','Animator'].includes(p.className))throw Error('Unsupported child class');
  if(Object.hasOwn(EXT_CLASSES,p.className))throw Error('Visual nodes cannot contain children');
  if(['StudioSequence','StudioActor'].includes(n.className)&&p.className!=='Workspace')throw Error('Cinematic nodes require Workspace');
  if(n.className==='StudioEnvironment'&&p.className!=='Lighting')throw Error('Environment requires Lighting');

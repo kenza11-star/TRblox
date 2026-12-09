@@ -19,6 +19,7 @@ export const ADVANCED={
  Beam:{...fx,Width0:n(0,32,.3),Width1:n(0,32,.3),CurveSize0:n(-256,256,0),CurveSize1:n(-256,256,0),FaceCamera:b(true),Segments:int(1,100,12),TextureSpeed:n(-20,20,1),TextureLength:n(.1,100,1)},
  Trail:{...fx,Lifetime:n(.05,20,.7),MinLength:n(0,100,.05),FaceCamera:b(true)},
  Animation:{AnimationId:a()},AnimationController:{},Animator:{},Motor6D:{Part0:ref(),Part1:ref(),C0:v(-10000,10000,[0,0,0],'CFramePosition'),C1:v(-10000,10000,[0,0,0],'CFramePosition')},
+ StudioAsset:{AssetKey:s(64),Clip:s(200),RobloxMeshId:a(),RobloxTextureId:a()},
  StudioGeometry:{Vertices:{kind:'vertices',type:'studioOnly',default:[]},Indices:{kind:'indices',type:'studioOnly',default:[]},RobloxMeshId:a(),RobloxTextureId:a()},
  StudioLogic:{Event:{kind:'enum',type:'studioOnly',values:['Touch','Start'],default:'Touch'},Trigger:ref(),Action:{kind:'enum',type:'studioOnly',values:['ToggleDoor','Checkpoint','SetAttribute','AddAttribute','PlaySound','PlayAnimation'],default:'ToggleDoor'},Target:ref(),Attribute:s(48,'Coins'),Amount:n(-100000,100000,1),Cooldown:n(.1,60,1),Enabled:b(false)}
 };
@@ -54,7 +55,7 @@ export function advancedParent(cls,pc){
  if(cls==='Animator')return pc==='AnimationController';
  if(cls==='AnimationController')return pc==='Model';
  if(cls==='Animation')return ['Model','Folder','ReplicatedStorage','AnimationController'].includes(pc);
- if(cls==='StudioGeometry')return BASE_CLASSES.includes(pc);
+ if(cls==='StudioGeometry'||cls==='StudioAsset')return BASE_CLASSES.includes(pc);
  if(cls==='StudioLogic')return pc==='Workspace';
  return true;
 }
@@ -65,6 +66,7 @@ export function validateAdvancedScene(nodes){
  for(const n of nodes){const def=ADVANCED[n.className];if(!def)continue;const p=n.properties;
  if(!advancedParent(n.className,byId.get(n.parentId)?.className))throw Error('Invalid '+n.className+' parent');
  for(const [k,d] of Object.entries(def)){if(p[k]!==undefined)validateAdvanced(d,p[k]);}
+ if(n.className==='StudioAsset'){if(!UUID.test(p.AssetKey||''))throw Error('StudioAsset requires local asset UUID');if(geometries.has(n.parentId))throw Error('Only one custom asset per part');geometries.add(n.parentId);}
  if(n.className==='StudioGeometry'){if(geometries.has(n.parentId))throw Error('Only one geometry per part');geometries.add(n.parentId);const verts=p.Vertices||[],indices=p.Indices||[];if(indices.some(i=>i>=verts.length/3)||Boolean(verts.length)!==Boolean(indices.length))throw Error('Invalid mesh topology');}
  if(['Beam','Trail','Motor6D'].includes(n.className)){for(const k of n.className==='Motor6D'?['Part0','Part1']:['Attachment0','Attachment1']){const t=byId.get(p[k]);if(t&&!(n.className==='Motor6D'?BASE_CLASSES.includes(t.className):t.className==='Attachment'))throw Error('Invalid reference '+k);}}
  if(n.className==='StudioLogic'){if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(p.Attribute||''))throw Error('Invalid attribute name');const trigger=byId.get(p.Trigger),target=byId.get(p.Target);if(trigger&&!BASE_CLASSES.includes(trigger.className))throw Error('Trigger must be BasePart');if(target&&(p.Action==='ToggleDoor'?!BASE_CLASSES.includes(target.className):p.Action==='Checkpoint'?target.className!=='SpawnLocation':p.Action==='PlaySound'?target.className!=='Sound':p.Action==='PlayAnimation'?target.className!=='Animation':false))throw Error('Invalid action target');}
