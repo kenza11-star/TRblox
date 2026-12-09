@@ -5,6 +5,9 @@ export function uiPreferences(raw={}){
  return {left:clamp(raw.left,116,340,186),right:clamp(raw.right,150,420,248),bottom:clamp(raw.bottom,92,420,184),compact:raw.compact===true,ribbon:raw.ribbon===true};
 }
 export function propertyGroup(key){
+ if(key.startsWith('PBR'))return 'PBR Surface';
+ if(['Effect','Rate','Lifetime','Speed','ParticleSize','Spread','Opacity','Gravity','Additive'].includes(key))return 'Particles';
+ if(['SkyColor','SunColor','SunIntensity','AmbientIntensity','SunAzimuth','SunElevation','Exposure','FogDensity','Bloom','BloomStrength','BloomThreshold','Reflections'].includes(key))return 'Environment';
  if(['Position','Orientation','Size','Scale','Offset','CFrame'].includes(key))return 'Transform';
  if(['Color','Material','Transparency','Reflectance','Shape','CastShadow','Texture','TextureId','MeshId','MeshType'].includes(key))return 'Appearance';
  if(['Anchored','CanCollide','CanTouch','CanQuery','Massless','Locked','CustomPhysicalProperties'].includes(key))return 'Physics';

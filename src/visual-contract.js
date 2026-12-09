@@ -1,0 +1,34 @@
+// Studio-only scene extensions. No URLs, executable shaders, or unbounded asset data.
+const n=(min,max,d)=>({kind:'number',min,max,default:d});
+const b=d=>({kind:'boolean',default:d});
+const e=(values,d)=>({kind:'enum',values,default:d});
+const c=d=>({kind:'color',default:d});
+const v=(min,max,d)=>({kind:'vector',min,max,default:d});
+export const PART_EXT={PBREnabled:b(false),PBRMetalness:n(0,1,0),PBRRoughness:n(0,1,.55),PBREmission:n(0,8,0),PBREmissionColor:c([1,1,1]),PBRCoat:n(0,1,0),PBRCoatRoughness:n(0,1,.25),PBRTransmission:n(0,1,0),PBRIOR:n(1,2.5,1.5),PBRThickness:n(0,8,.5),PBRTexture:e(['None','Concrete','Brick','Wood','Stone','Metal','Fabric','Grass','Sand','Tiles','Marble','Water'],'None'),PBRScale:n(.25,16,2),PBRBump:n(0,.2,.035)};
+export const ENV_EXT={SkyColor:c([.67,.78,.88]),SunColor:c([1,.94,.84]),SunIntensity:n(0,5,2),AmbientIntensity:n(0,4,1.5),SunAzimuth:n(-180,180,40),SunElevation:n(5,90,55),Exposure:n(.25,3,1),FogDensity:n(0,.05,.003),Bloom:b(true),BloomStrength:n(0,2,.45),BloomThreshold:n(0,3,1),Shadows:b(true),Reflections:b(true)};
+export const EMITTER_EXT={Effect:e(['Sparks','Fireflies','Mist','Smoke','Snow','Rain','Magic','Dust','Bubbles'],'Fireflies'),Enabled:b(true),Color:c([.85,.93,1]),Rate:n(1,100,25),Lifetime:n(.2,10,3),Speed:n(0,25,2),ParticleSize:n(.05,4,.25),Spread:n(0,20,2),Opacity:n(0,1,.8),Gravity:v(-50,50,[0,0,0]),Additive:b(true)};
+export const EXT_CLASSES={StudioEnvironment:ENV_EXT,StudioEmitter:EMITTER_EXT};
+export function extensionFields(cls){return ['Part','WedgePart','SpawnLocation'].includes(cls)?PART_EXT:EXT_CLASSES[cls]||{};}
+export const extDefaults=fields=>Object.fromEntries(Object.entries(fields).map(([k,s])=>[k,structuredClone(s.default)]));
+export function validateExt(s,x){if(s.kind==='number'){if(typeof x!=='number'||!Number.isFinite(x)||x<s.min||x>s.max)throw Error('Number outside '+s.min+'..'+s.max);}else if(s.kind==='boolean'){if(typeof x!=='boolean')throw Error('Expected boolean');}else if(s.kind==='enum'){if(!s.values.includes(x))throw Error('Unsupported value');}else{const min=s.kind==='color'?0:s.min,max=s.kind==='color'?1:s.max;if(!Array.isArray(x)||x.length!==3||x.some(a=>typeof a!=='number'||!Number.isFinite(a)||a<min||a>max))throw Error('Invalid vector');}return structuredClone(x);}
+const preset=(Material,Color,texture,metal,rough,extra={})=>({Material,Color,...extDefaults(PART_EXT),PBREnabled:true,PBRTexture:texture,PBRMetalness:metal,PBRRoughness:rough,...extra});
+export const MATERIAL_LIBRARY={
+ 'Brushed steel':preset('Metal',[.62,.66,.71],'Metal',.92,.28,{PBRBump:.018}),
+ 'Polished gold':preset('Metal',[.83,.57,.18],'None',1,.19),
+ 'Weathered concrete':preset('Concrete',[.56,.56,.53],'Concrete',0,.88),
+ 'Red brick':preset('Brick',[.59,.26,.19],'Brick',0,.84),
+ 'Oak wood':preset('WoodPlanks',[.67,.44,.25],'Wood',0,.61),
+ 'Dark walnut':preset('WoodPlanks',[.31,.18,.11],'Wood',0,.5),
+ 'White marble':preset('Marble',[.88,.88,.86],'Marble',0,.23,{PBRCoat:.3}),
+ 'Black granite':preset('Granite',[.21,.22,.24],'Stone',0,.36),
+ 'Ceramic tile':preset('SmoothPlastic',[.8,.86,.88],'Tiles',0,.28,{PBRCoat:.5}),
+ 'Clear glass':preset('Glass',[.94,.98,1],'None',0,.08,{PBRTransmission:.97,PBRIOR:1.5}),
+ 'Painted metal':preset('Metal',[.18,.26,.35],'None',.45,.38,{PBRCoat:.65}),
+ 'Soft fabric':preset('Fabric',[.47,.49,.54],'Fabric',0,.94),
+ 'Grass':preset('Grass',[.28,.5,.2],'Grass',0,.93),
+ 'Sand':preset('Sand',[.79,.68,.46],'Sand',0,.95),
+ 'Water':preset('Glass',[.45,.72,.85],'Water',0,.15,{PBRTransmission:.85,PBRIOR:1.33,PBRBump:.04}),
+ 'Warm emissive':preset('Neon',[1,.62,.22],'None',0,.35,{PBREmission:3,PBREmissionColor:[1,.58,.19]}),
+ 'Cool emissive':preset('Neon',[.2,.65,1],'None',0,.35,{PBREmission:3,PBREmissionColor:[.2,.65,1]})
+};
+export const BUILD_GUIDE={units:'studs; Y up; degrees Y-X-Z; RGB 0..1',avatar:{type:'TRblox Classic R6-style',height:4.94,width:3.9,depth:1.05,collisionHeight:4.94,collisionDiameter:1.78,walkSpeedMax:16,sprintSpeed:23,jumpHeight:5},recommended:{doorOpening:[5,8],corridorWidth:8,ceilingHeight:10,stairsRiser:.5,stairsTread:1.5,stairsWidth:6,playerSpawnClearance:[6,8,6],roadLaneWidth:12,typicalFloorThickness:.5},note:'Recommendations, not native Roblox measurements. Current controller has no dedicated stair-step solver; use ramp collision or shallow steps and playtest. Keep passages wider than visible avatar, avoid spawning inside geometry. Build in batches, use anchored parts for architecture, and inspect real dimensions before placing objects.'};

@@ -49,7 +49,7 @@ export const layout=()=>`<header class="menu">
  ${group('World','Home Terrain',ribbon('starter','Baseplate','grid')+ribbon('terrainBuild','Generate','terrain')+ribbon('openToolbox','Toolbox','toolbox'))}
  ${group('Code','Script',ribbon('openScript','Edit source','script')+ribbon('openCraft','Crafting','cube'))}
  ${group('Simulation','Test',ribbon('playRibbon','Play','play')+ribbon('simulateOnly','Physics only','cube')+ribbon('physicsLab','Physics lab','cube')+ribbon('testOutput','Output','script'))}
- ${group('Visual effects','Visuals',ribbon('openVisuals','Render','grid')+ribbon('openLighting','Lighting / VFX','spawn'))}
+ ${group('Visual effects','Visuals',ribbon('openVisuals','Render','grid')+ribbon('openLighting','Lighting / VFX','spawn')+ribbon('openMaterials','Materials','cube')+ribbon('openScaleGuide','Scale guide','properties'))}
  ${group('Workspace','View',ribbon('compactUI','Compact','properties')+ribbon('resetUI','Reset layout','rotate'))}
  ${group('Display','Home View',ribbon('focus','Focus','focus')+ribbon('grid','Grid','grid','','active')+ribbon('wire','Wireframe','wire')+ribbon('viewFull','Fullscreen','fullscreen'))}
  </div></div>

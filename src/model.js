@@ -1,13 +1,15 @@
+import {PART_EXT,EXT_CLASSES,extensionFields,extDefaults,validateExt} from './visual-contract.js';
 export const SERVICES=['Workspace','Lighting','ReplicatedStorage','ServerStorage','ServerScriptService','StarterGui','StarterPack','StarterPlayer','SoundService'];
 export const PARTS=['Part','WedgePart','SpawnLocation'];
 export const SCRIPTS=['Script','LocalScript','ModuleScript'];
 export const MATERIALS=['Plastic','SmoothPlastic','Neon','Wood','WoodPlanks','Marble','Slate','Concrete','Granite','Brick','Pebble','Cobblestone','Rock','Sandstone','Basalt','Metal','DiamondPlate','CorrodedMetal','Foil','Grass','Sand','Fabric','Snow','Mud','Ground','Glass','Ice'];
-export const CLASSES=[...PARTS,'Model','Folder',...SCRIPTS,'Attachment','PointLight','SpotLight','SurfaceLight','Sound','Decal','SpecialMesh'];
+export const CLASSES=[...PARTS,'Model','Folder',...SCRIPTS,'Attachment','PointLight','SpotLight','SurfaceLight','Sound','Decal','SpecialMesh',...Object.keys(EXT_CLASSES)];
 export const uid=()=>globalThis.crypto.randomUUID();
 export const clone=x=>structuredClone(x);
 export const isPart=n=>!!n&&PARTS.includes(n.className);
 export const root=(p,c='Workspace')=>p?.scene.instances.find(n=>n.service&&n.className===c);
 export function defaults(cls){
+ if(Object.hasOwn(EXT_CLASSES,cls))return extDefaults(EXT_CLASSES[cls]);
  if(PARTS.includes(cls))return {Position:[0,2,0],Orientation:[0,0,0],Size:[4,1,2],Color:[.64,.64,.64],Material:'Plastic',Anchored:true,CanCollide:true,Transparency:0,Reflectance:0,CastShadow:true,...(cls==='Part'?{Shape:'Block'}:cls==='SpawnLocation'?{Neutral:true,Duration:0}:{})};
  if(SCRIPTS.includes(cls))return cls==='ModuleScript'?{Source:'return {}'}:{Source:'',Disabled:true};
  if(cls==='Attachment')return {Position:[0,0,0],Orientation:[0,0,0]};
@@ -23,24 +25,28 @@ export function makeProject(name){
 }
 function checkParent(n,p){
  if(!p)throw Error('Parent tidak ditemukan');
+ if(Object.hasOwn(EXT_CLASSES,p.className))throw Error('Visual nodes cannot contain children');
+ if(n.className==='StudioEnvironment'&&p.className!=='Lighting')throw Error('Environment requires Lighting');
+ if(n.className==='StudioEmitter'&&!isPart(p)&&p.className!=='Attachment')throw Error('Emitter requires Part or Attachment');
  if(['Attachment','Decal','SpecialMesh'].includes(n.className)&&!isPart(p))throw Error('Parent harus BasePart');
  if(n.className.endsWith('Light')&&!isPart(p)&&p.className!=='Attachment')throw Error('Parent harus BasePart atau Attachment');
  if(!['Attachment','Decal','SpecialMesh','PointLight','SpotLight','SurfaceLight'].includes(n.className)&&['Script','LocalScript','ModuleScript','Sound','Decal','SpecialMesh','PointLight','SpotLight','SurfaceLight'].includes(p.className))throw Error('Parent tidak didukung');
 }
+function validateVisualProps(cls,props={}){const fields=extensionFields(cls);for(const [k,v] of Object.entries(props)){if(Object.hasOwn(fields,k))validateExt(fields[k],v);else if(Object.hasOwn(EXT_CLASSES,cls)||k.startsWith('PBR'))throw Error('Unsupported visual property '+k);}}
 export function applyLocal(project,ops){
  if(!ops.length||ops.length>500)throw Error('Maksimum 500 operasi');
  const next=clone(project),ns=next.scene.instances,find=id=>ns.find(n=>n.id===id),created=[];
  for(const o of ops){
   if(o.type==='create'){
    if(!CLASSES.includes(o.className))throw Error('Class tidak didukung');
-   const n={id:o.id||uid(),className:o.className,name:o.name||o.className,parentId:o.parentId,service:false,properties:{...defaults(o.className),...o.properties}};
+   validateVisualProps(o.className,o.properties);const n={id:o.id||uid(),className:o.className,name:o.name||o.className,parentId:o.parentId,service:false,properties:{...defaults(o.className),...o.properties}};
    if(find(n.id))throw Error('ID duplikat');checkParent(n,find(n.parentId));ns.push(n);created.push(n.id);
   }else{
    const n=find(o.id);if(!n||n.service)throw Error('Objek tidak dapat diubah');
    if(o.type==='update'){
     if(o.parentId!==undefined){const p=find(o.parentId);checkParent(n,p);let cur=p;while(cur){if(cur.id===n.id)throw Error('Parent cycle');cur=find(cur.parentId);}n.parentId=p.id;}
     if(o.name!==undefined)n.name=o.name;
-    if(o.properties)n.properties={...n.properties,...clone(o.properties)};
+    if(o.properties){validateVisualProps(n.className,o.properties);n.properties={...n.properties,...clone(o.properties)};}
    }else if(o.type==='delete'){
     if(o.confirm!==true)throw Error('Konfirmasi diperlukan');const ids=new Set([n.id]);for(let i=0;i<ns.length;i++)for(const x of ns)if(ids.has(x.parentId))ids.add(x.id);for(let i=ns.length-1;i>=0;i--)if(ids.has(ns[i].id))ns.splice(i,1);
    }else if(o.type==='duplicate'){
@@ -49,6 +55,7 @@ export function applyLocal(project,ops){
    }else throw Error('Operasi tidak dikenal');
   }
  }
+ if(ns.filter(n=>n.className==='StudioEnvironment').length>1)throw Error('Only one StudioEnvironment per project');
  if(ns.length>3000||JSON.stringify(next.scene).length>2400000)throw Error('Batas scene terlampaui');
  next.revision++;next.updated_at=new Date().toISOString();return {project:next,created};
 }

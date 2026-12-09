@@ -40,11 +40,11 @@ export class Viewport{
   for(const [id,m] of this.meshes)if(!keep.has(id)){if(this.gizmo.object===m)this.gizmo.detach();this.scene.remove(m);m.userData.baseTexture?.dispose();m.material.dispose();this.meshes.delete(id);}
   for(const n of nodes){
    const p=n.properties,k=n.className==='WedgePart'?'Wedge':p.Shape||'Block';let m=this.meshes.get(n.id);
-   if(!m){m=new T.Mesh(this.geometries[k]||this.geometries.Block,new T.MeshStandardMaterial());m.userData.id=n.id;this.meshes.set(n.id,m);this.scene.add(m);if(n.className==='SpawnLocation'){const mark=new T.Mesh(this.spawnGeometry,this.spawnMaterial);mark.rotation.x=-Math.PI/2;mark.position.y=.505;m.add(mark);}}
+   if(!m){m=new T.Mesh(this.geometries[k]||this.geometries.Block,new T.MeshPhysicalMaterial());m.userData.id=n.id;this.meshes.set(n.id,m);this.scene.add(m);if(n.className==='SpawnLocation'){const mark=new T.Mesh(this.spawnGeometry,this.spawnMaterial);mark.rotation.x=-Math.PI/2;mark.position.y=.505;m.add(mark);}}
    m.geometry=this.geometries[k]||this.geometries.Block;m.position.fromArray(p.Position||[0,0,0]);m.rotation.set(...(p.Orientation||[0,0,0]).map(x=>x*rad),'YXZ');m.scale.fromArray(p.Size||[4,1,2]);
    if(n.name==='Baseplate'&&n.className==='Part'){if(!m.userData.baseTexture){m.userData.baseTexture=this.checker.clone();m.userData.baseTexture.needsUpdate=true;}m.userData.baseTexture.repeat.set(Math.max(1,m.scale.x/8),Math.max(1,m.scale.z/8));m.material.map=m.userData.baseTexture;m.material.color.set(0xffffff);}else{if(m.userData.baseTexture){m.userData.baseTexture.dispose();delete m.userData.baseTexture;}m.material.map=null;m.material.color.setRGB(...(p.Color||[.64,.64,.64]),T.SRGBColorSpace);}m.material.needsUpdate=true;m.material.opacity=1-(p.Transparency||0);m.material.transparent=m.material.opacity<1;m.material.depthWrite=!m.material.transparent;this.visuals.material(m.material,p);m.material.wireframe=this.wireframe||false;m.castShadow=p.CastShadow!==false;m.receiveShadow=true;
   }
-  this.guide.visible=this.grid.visible&&!nodes.some(n=>n.name==='Baseplate');this.visuals.syncLights(this.nodes);this.select(this.selected);
+  this.guide.visible=this.grid.visible&&!nodes.some(n=>n.name==='Baseplate');this.visuals.syncScene(this.nodes);this.select(this.selected);
  }
  setGrid(on){this.grid.visible=on;this.guide.visible=on&&![...this.nodes.values()].some(n=>n.name==='Baseplate'&&isPart(n));}
  select(id){this.selected=id;this.gizmo.detach();if(this.outline){this.scene.remove(this.outline);this.outline.geometry.dispose();this.outline.material.dispose();this.outline=null;}const m=this.meshes.get(id);if(!m||this.playing)return;this.outline=new T.BoxHelper(m,0x67b5ff);this.scene.add(this.outline);if(this.mode!=='select')this.gizmo.attach(m);}

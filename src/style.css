@@ -26,3 +26,6 @@
 @media(max-height:450px){.menu{min-height:24px;padding:1px 5px}.menu button{min-height:22px}.toolbar{min-height:43px}.toolbar .rib{min-height:30px;gap:1px}.toolbar .rib .studio-icon{height:16px;width:16px}.ribbon-caption{line-height:9px;font-size:8px}.asset-thumb .asset-art{max-height:60px}.tree-row{height:19px;min-height:19px}.dockhead{min-height:22px}.paneltabs button{min-height:22px}.statusbar{padding:2px 6px}}
 @media(max-width:650px){.workspace,.workspace.no-left,.workspace.no-right,.workspace.no-left.no-right,.workspace.solo-view{grid-template-columns:minmax(0,1fr)}.workspace>.dock{position:absolute}.edge-resize{display:none}.workspace.solo-view>.dock{display:none}.viewbar select{max-width:94px}.viewport-actions button{padding:2px 4px}.view-cube button{width:21px;height:21px;min-height:21px}.menu .play{padding:2px 5px}.menu .pill{padding:2px 3px}.ribbon-tabs #toggleRibbon{display:block}.property-filter input{min-height:24px}}
 .play-mode .edge-resize,.play-mode .bottom-resize{display:none}
+
+/* Material library and scene effects use the existing compact property dock. */
+.fields>select{width:100%;min-height:27px;background:#20252b;border-color:#48515d}.visual-actions button{border-radius:3px}.visual-actions button:hover{border-color:#7b9bbd}.inspector-object strong{max-width:100%}
