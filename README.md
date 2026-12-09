@@ -25,3 +25,6 @@ npm test; npm run build. Cloud calls require the user token and are not covered 
 
 ## V0.2 interface
 Ribbon tabs Home, Model, Terrain, Script, Test, View. Searchable local Toolbox, Explorer/Properties right split, fullscreen and neutral sky/checker guide. Create baseplate explicitly to add exportable gray Baseplate and SpawnLocation; existing projects are never modified automatically. Spawn emblem is a viewport-only guide, not exported decal. Shadow preview is local. No backend or token change; refresh and re-enter token because it is kept only in memory.
+
+## V0.3 — Account + playtest
+See [ROBLOX_SETUP.md](ROBLOX_SETUP.md) for optional official account linking and avatar API configuration. Play now starts the fullscreen local character controller; Test > Physics only preserves the old simulation. Real avatar mesh is beta and not rigged; guest has procedural limbs. The existing cloud API remains unchanged.

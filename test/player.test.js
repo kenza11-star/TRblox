@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {movement,grounded} from '../src/player.js';
+test('camera-relative movement is normalized',()=>{const [x,z]=movement(1,1,0);assert.ok(Math.abs(Math.hypot(x,z)-1)<1e-10);const [a,b]=movement(0,-1,Math.PI/2);assert.ok(Math.abs(a-1)<1e-10);assert.ok(Math.abs(b)<1e-10);});
+test('ground contact distinguishes ground and walls',()=>{const body={},other={};assert.equal(grounded([{bi:body,bj:other,ni:{y:-1}}],body),true);assert.equal(grounded([{bi:other,bj:body,ni:{y:1}}],body),true);assert.equal(grounded([{bi:body,bj:other,ni:{y:0}}],body),false);});

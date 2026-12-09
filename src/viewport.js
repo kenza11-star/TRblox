@@ -60,7 +60,7 @@ export class Viewport{
  }
  stopPhysics(project){this.playing=false;this.bodies=[];this.world=null;this.sync(project);}
  frame(t){const dt=Math.min(.05,Math.max(0,(t-this.last)/1000));this.last=t;
-  if(this.playing&&this.world){this.world.step(1/60,dt,4);for(const {body,m} of this.bodies){m.position.set(body.position.x,body.position.y,body.position.z);m.quaternion.set(body.quaternion.x,body.quaternion.y,body.quaternion.z,body.quaternion.w);}}
-  this.orbit.update();if(this.outline?.visible)this.outline.update();this.renderer.render(this.scene,this.camera);this.frames++;if(t-this.fpsAt>1000){this.cb.stats?.(Math.round(this.frames*1000/(t-this.fpsAt)),this.meshes.size);this.frames=0;this.fpsAt=t;}
+  if(this.playing&&this.world){this.player?.before(dt);this.world.step(1/60,dt,4);for(const {body,m} of this.bodies){m.position.set(body.position.x,body.position.y,body.position.z);m.quaternion.set(body.quaternion.x,body.quaternion.y,body.quaternion.z,body.quaternion.w);}}
+  if(this.player)this.player.after(dt);else this.orbit.update();if(this.outline?.visible)this.outline.update();this.renderer.render(this.scene,this.camera);this.frames++;if(t-this.fpsAt>1000){this.cb.stats?.(Math.round(this.frames*1000/(t-this.fpsAt)),this.meshes.size);this.frames=0;this.fpsAt=t;}
  }
 }
