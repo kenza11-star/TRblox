@@ -96,3 +96,6 @@ Script > Three.js Code (or Code Studio bottom tab). Save named project StudioCod
 
 ## V9 advanced studio (initial increment)
 Advanced panel adds connected seeded dungeons, Orbit/Dolly/Reveal camera paths, static scene lighting presets, editable inventory/lobby/quest GUI layouts, non-destructive physics fragment copies, and live renderer counters. Uses existing scene classes and mutation API. Native GUI behavior, dynamic destruction, weather simulation, neural modeling and graph editors are not included in this increment. Camera sequences are browser preview only. Renderer counters are not RAM measurements.
+
+### V9.0-dev.2 Geometry Nodes
+Mesh Workflow now has an actual bounded branched graph with source, transform, join, primitive and existing modifier nodes. Choose input connections and output, preview projected wireframe and bake to selected mesh after revision checks. JSON can be copied/imported; graph itself is not persisted to cloud, and no new MCP endpoint is added. Linear workflow is preserved.
