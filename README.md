@@ -1,5 +1,5 @@
 # TRblox Studio
-Godot-inspired browser editor for the custom 3Ditorblox Roblox backend. Landscape-first, responsive docks for desktop, phones and narrow windows. No accounts required. Start with local scene editing or connect to the existing backend using your private STUDIO_AUTH_TOKEN (never the MCP token). Token is held in memory only.
+Roblox Studio-inspired browser editor for the custom 3Ditorblox Roblox backend. Landscape-first, responsive docks for desktop, phones and narrow windows. No accounts required. Start with local scene editing or connect to the existing backend using your private STUDIO_AUTH_TOKEN (never the MCP token). Token is held in memory only.
 
 ## Run
 Node 22: npm install, npm run dev. Vercel: import this repository, Vite preset, build npm run build, output dist. No environment variables needed for frontend. Backend fixed at https://3ditorblox.vercel.app.
@@ -22,3 +22,6 @@ Backend supports a subset of Roblox classes. Not official Roblox Studio or Godot
 
 ## Verification
 npm test; npm run build. Cloud calls require the user token and are not covered by model unit tests. Inspect UI on both mobile and desktop before using for actual publishing.
+
+## V0.2 interface
+Ribbon tabs Home, Model, Terrain, Script, Test, View. Searchable local Toolbox, Explorer/Properties right split, fullscreen and neutral sky/checker guide. Create baseplate explicitly to add exportable gray Baseplate and SpawnLocation; existing projects are never modified automatically. Spawn emblem is a viewport-only guide, not exported decal. Shadow preview is local. No backend or token change; refresh and re-enter token because it is kept only in memory.

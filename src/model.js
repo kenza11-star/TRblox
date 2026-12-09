@@ -56,7 +56,8 @@ export const part=(parentId,name,Position,Size,Color,extra={})=>({type:'create',
 export function prefab(project,kind,count=8){
  const ws=root(project).id,g=uid(),ops=[{type:'create',id:g,className:'Model',name:kind,parentId:ws}];
  const add=(name,p,s,c,e)=>ops.push(part(g,name,p,s,c,e));
- if(kind==='Baseplate')add('Ground',[0,-.5,0],[64,1,64],[.35,.5,.31],{Material:'Grass'});
+ if(kind==='Starter'){add('Baseplate',[0,-.5,0],[128,1,128],[.58,.59,.61],{Material:'Concrete'});ops.push({type:'create',id:uid(),className:'SpawnLocation',parentId:g,name:'SpawnLocation',properties:{...defaults('SpawnLocation'),Position:[0,.3,0],Size:[6,.6,6],Color:[.93,.93,.93],Material:'SmoothPlastic'}});}
+ else if(kind==='Baseplate')add('Ground',[0,-.5,0],[64,1,64],[.35,.5,.31],{Material:'Grass'});
  else if(kind==='House'){
   add('Foundation',[0,.25,0],[12,.5,10],[.38,.4,.43],{Material:'Concrete'});
   add('Back wall',[0,3,-4.75],[12,5,.5],[.82,.76,.62],{Material:'WoodPlanks'});
