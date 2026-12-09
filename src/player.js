@@ -7,7 +7,7 @@ export function smoothAngle(from,to,dt){return from+Math.atan2(Math.sin(to-from)
 export function movement(x,z,yaw){const n=Math.max(1,Math.hypot(x,z));return [(x*Math.cos(yaw)+z*Math.sin(yaw))/n,(-x*Math.sin(yaw)+z*Math.cos(yaw))/n];}
 export function grounded(contacts,body){return contacts.some(c=>c.enabled!==false&&((c.bi===body&&c.ni.y<-.55)||(c.bj===body&&c.ni.y>.55)));}
 export class Player{
- constructor(viewport,ui,status){
+ constructor(viewport,ui,status,custom=null){
  this.v=viewport;this.ui=ui;this.status=status;this.keys=new Set();this.joy=[0,0];this.yaw=0;this.pitch=.38;this.distance=14;this.camDistance=this.distance;this.ray=new T.Raycaster();this.colliders=[...viewport.meshes.values()].filter(m=>viewport.nodes.get(m.userData.id)?.properties.CanCollide!==false);this.first=false;this.phase=0;this.jumpBuffer=0;this.coyote=0;this.live=true;this.abort=new AbortController();this.grounded=false;this.clock=0;
  this.oldCamera=viewport.camera.position.clone();this.oldTarget=viewport.orbit.target.clone();this.oldGrid=viewport.grid.visible;this.oldGuide=viewport.guide.visible;this.oldAxes=viewport.axes.visible;viewport.orbit.enabled=false;viewport.grid.visible=false;viewport.guide.visible=false;viewport.axes.visible=false;
  const bounds=new T.Box3(),spawns=[...viewport.meshes.entries()].filter(([id])=>viewport.nodes.get(id)?.className==='SpawnLocation');
@@ -16,8 +16,8 @@ export class Player{
  // Three overlapping spheres approximate an upright capsule and avoid sharp wall corners.
  for(const y of [-1.58,0,1.58])this.body.addShape(new C.Sphere(.89),new C.Vec3(0,y,0));
  this.body.updateMassProperties();configurePlayerContacts(viewport.world,this.body);viewport.world.addBody(this.body);
- this.avatar=createClassicAvatar();this.character=this.avatar.root;viewport.scene.add(this.character);
- this.controls();this.animationState='';this.status('Classic R6 · Idle');
+ this.custom=custom;this.avatar=custom?null:createClassicAvatar();this.character=custom?custom.holder:this.avatar.root;if(custom){const size=custom.size,h=CLASSIC_HEIGHT,scale=h/Math.max(.0001,size[1]);this.character.scale.set(...size.map(x=>Math.max(.001,x*scale)));}viewport.scene.add(this.character);
+ this.controls();this.animationState='';this.status(custom?'Custom character · Idle':'Classic R6 · Idle');
  this.character.rotation.y=Math.PI;
  this.after(0);this.updateCamera(1,true);
  }
@@ -56,13 +56,13 @@ export class Player{
  updateGrounded(){this.grounded=this.body.velocity.y<2&&grounded(this.v.world.contacts,this.body);}
  after(dt){
  this.updateGrounded();
- const b=this.body,p=b.position;this.character.position.set(p.x,p.y-CLASSIC_HEIGHT/2,p.z);
+ const b=this.body,p=b.position;this.character.position.set(p.x,p.y-(this.custom?0:CLASSIC_HEIGHT/2),p.z);
  const speed=Math.hypot(b.velocity.x,b.velocity.z);
  if(speed>.5){const angle=Math.atan2(b.velocity.x,b.velocity.z);this.character.rotation.y=smoothAngle(this.character.rotation.y,angle,dt);}
  this.clock+=dt;this.phase=(this.phase+dt*speed*(Math.PI*2/9))%(Math.PI*2);
  const pose=classicPose({speed,vertical:b.velocity.y,grounded:this.grounded,phase:this.phase,time:this.clock});
- animateClassic(this.avatar,pose,dt,dt===0);
- if(this.animationState!==pose.state){this.animationState=pose.state;this.status('Classic R6 · '+pose.state);}
+ if(this.custom){const state=String(pose.state).toLowerCase();if(this.animationState!==pose.state){const search=state.includes('jump')||state.includes('fall')?['jump','fall','idle']:state.includes('run')||state.includes('sprint')?['run','walk','idle']:state.includes('walk')?['walk','run','idle']:['idle'];let clip;for(const name of search){clip=this.custom.clips.find(c=>c.name.toLowerCase().includes(name));if(clip)break;}this.custom.mixer.stopAllAction();if(clip)this.custom.mixer.clipAction(clip).reset().play();}this.custom.mixer.update(dt);}else animateClassic(this.avatar,pose,dt,dt===0);
+ if(this.animationState!==pose.state){this.animationState=pose.state;this.status((this.custom?'Custom character':'Classic R6')+' · '+pose.state);}
  this.updateCamera(dt);
  }
  updateCamera(dt,snap=false){
@@ -74,5 +74,5 @@ export class Player{
  this.camDistance=snap||distance<this.camDistance?distance:T.MathUtils.lerp(this.camDistance,distance,1-Math.exp(-dt*9));
  cam.position.copy(target).addScaledVector(direction,this.camDistance);cam.lookAt(target);
  }
- dispose(){this.live=false;this.abort.abort();this.v.world?.removeBody(this.body);this.v.scene.remove(this.character);disposeClassic(this.avatar);this.v.grid.visible=this.oldGrid;this.v.guide.visible=this.oldGuide;this.v.axes.visible=this.oldAxes;this.v.camera.position.copy(this.oldCamera);this.v.orbit.target.copy(this.oldTarget);this.v.orbit.enabled=true;this.v.orbit.update();}
+ dispose(){this.live=false;this.abort.abort();this.v.world?.removeBody(this.body);this.v.scene.remove(this.character);if(this.custom)this.custom.dispose();else disposeClassic(this.avatar);this.v.grid.visible=this.oldGrid;this.v.guide.visible=this.oldGuide;this.v.axes.visible=this.oldAxes;this.v.camera.position.copy(this.oldCamera);this.v.orbit.target.copy(this.oldTarget);this.v.orbit.enabled=true;this.v.orbit.update();}
 }
