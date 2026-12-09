@@ -105,3 +105,6 @@ UV / Surface adds a separate WebGL texture painting modal for an editable mesh. 
 
 ### V9.0-dev.4 NPC patrol, snapshots and sculpt history
 Advanced > NPC Designer creates a block NPC, editable closed patrol timeline and disabled-by-default server Luau for rectangular model movement and proximity dialogue. No navmesh, obstacle avoidance, animated humanoid walking or dialogue tree. Native Roblox behavior needs in-engine testing. Versions now supports named snapshots, Sculpt adds redo, graph validates disconnected nodes, and texture export snapshots the canvas before encoding.
+
+### V9.0-dev.5 Animation state preview and cloth obstacle
+Character editor adds mapped Idle/Walk/Run/Jump state controls with adjustable crossfade using real imported clips; preview only, not a native saved state-machine script. Cloth bake supports bounded wind and optional normalized sphere collision (no self-collision or live dynamics). Existing workflows are preserved.
