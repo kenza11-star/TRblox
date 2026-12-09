@@ -37,7 +37,7 @@ export class Viewport{
   this.nodes=new Map((project?.scene.instances||[]).map(n=>[n.id,n]));
   const visible=n=>{let cur=n;const seen=new Set();while(cur&&!seen.has(cur.id)){if(cur.service)return cur.className==='Workspace';seen.add(cur.id);cur=this.nodes.get(cur.parentId);}return false;};
   const nodes=[...this.nodes.values()].filter(n=>isPart(n)&&visible(n));const keep=new Set(nodes.map(n=>n.id));
-  for(const [id,m] of this.meshes)if(!keep.has(id)){if(this.gizmo.object===m)this.gizmo.detach();this.scene.remove(m);m.userData.baseTexture?.dispose();m.material.dispose();this.meshes.delete(id);}
+  for(const [id,m] of this.meshes)if(!keep.has(id)){if(this.gizmo.object===m)this.gizmo.detach();this.scene.remove(m);m.userData.baseTexture?.dispose();this.visuals.pbr.release(m.material);m.material.dispose();this.meshes.delete(id);}
   for(const n of nodes){
    const p=n.properties,k=n.className==='WedgePart'?'Wedge':p.Shape||'Block';let m=this.meshes.get(n.id);
    if(!m){m=new T.Mesh(this.geometries[k]||this.geometries.Block,new T.MeshPhysicalMaterial());m.userData.id=n.id;this.meshes.set(n.id,m);this.scene.add(m);if(n.className==='SpawnLocation'){const mark=new T.Mesh(this.spawnGeometry,this.spawnMaterial);mark.rotation.x=-Math.PI/2;mark.position.y=.505;m.add(mark);}}
