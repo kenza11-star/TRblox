@@ -2,7 +2,7 @@ import * as T from 'three';
 import * as C from 'cannon-es';
 import {loadAvatar,disposeAvatar} from './account.js';
 const UP=new T.Vector3(0,1,0);
-export function movement(x,z,yaw){const n=Math.max(1,Math.hypot(x,z));return [(x*Math.cos(yaw)-z*Math.sin(yaw))/n,(x*Math.sin(yaw)+z*Math.cos(yaw))/n];}
+export function movement(x,z,yaw){const n=Math.max(1,Math.hypot(x,z));return [(x*Math.cos(yaw)+z*Math.sin(yaw))/n,(-x*Math.sin(yaw)+z*Math.cos(yaw))/n];}
 export function grounded(contacts,body){return contacts.some(c=>c.enabled!==false&&((c.bi===body&&c.ni.y<-.55)||(c.bj===body&&c.ni.y>.55)));}
 function guest(){
  const root=new T.Group(),limbs=[];const box=new T.BoxGeometry(1,1,1);
