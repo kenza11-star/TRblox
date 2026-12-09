@@ -1,1 +1,24 @@
-# TRblox
+# TRblox Studio
+Godot-inspired browser editor for the custom 3Ditorblox Roblox backend. Landscape-first, responsive docks for desktop, phones and narrow windows. No accounts required. Start with local scene editing or connect to the existing backend using your private STUDIO_AUTH_TOKEN (never the MCP token). Token is held in memory only.
+
+## Run
+Node 22: npm install, npm run dev. Vercel: import this repository, Vite preset, build npm run build, output dist. No environment variables needed for frontend. Backend fixed at https://3ditorblox.vercel.app.
+
+## Features
+- 3D WebGL2 viewport, orbit/pan/pinch, perspective and axis views, frame selection, grid, wireframe, snapping, gizmos.
+- Scene hierarchy and Inspector, supported Roblox parts, lights/script/asset reference metadata, hierarchy editing, duplication and deletion.
+- Local projects persisted in browser localStorage; local undo/redo, in-memory snapshots; export scene JSON. Cloud project operations use backend revision checks; remote snapshots are persistent.
+- Procedural house, forest, stairs, part-based heightfield, physics lab and array builder.
+- Cannon-es rigid-body preview, 60 Hz timestep, Roblox-style gravity default 196.2 studs/s². Dynamic parts fall and collide; Stop restores authoring scene. Wedge/cylinder/nonuniform sphere use box approximation; no Roblox script execution.
+- Crafting recipe generator outputs a Luau ModuleScript data table, not a complete multiplayer crafting runtime.
+- Luau source editor, cloud export RBXLX and confirmed publishing when backend has valid place IDs.
+- MCP edits by external agents appear on cloud project via four-second revision polling. No AI API key is embedded in the browser.
+
+## Controls
+Q select, W move, E rotate, R scale, F frame, Ctrl+Z local undo, Ctrl+Shift+Z redo, Ctrl+S snapshot. One-finger orbit, two-finger pan/zoom via OrbitControls; tap part to select. Hide docks to maximize view. Cloud editing does not use local undo; use snapshots. Local and cloud projects are independent.
+
+## Limits
+Backend supports a subset of Roblox classes. Not official Roblox Studio or Godot. Rendering currently shows Workspace BaseParts only, not real Roblox assets, script execution, GUI, terrain voxels or custom light instances. Light/asset references are editable metadata. Native physics engine and Roblox publishing compatibility must be tested in Roblox. Local edits are not automatically uploaded to cloud. Snapshot restore in local mode is session-only. No GLB/RBXL import. No guarantee that every device or MCP client is compatible. Fal not integrated because it would require additional paid server credentials; Figma and tldraw are not required at runtime. No secrets should be added to this public repository.
+
+## Verification
+npm test; npm run build. Cloud calls require the user token and are not covered by model unit tests. Inspect UI on both mobile and desktop before using for actual publishing.

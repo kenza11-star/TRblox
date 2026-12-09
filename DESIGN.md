@@ -1,0 +1,3 @@
+# Editor design
+Landscape-first tool, not a marketing dashboard. Inspired by Godot's dock layout; original charcoal surfaces, blue selection, compact borders, no gradients or glass. Header: project/connect/save/physics/publish. Tool strip: selection and transform, node editing, snap, camera. Left: scene tree and search. Center: 3D viewport and optional bottom workspace. Right: inspector. Narrow windows use independent overlay docks. Bottom: revision, status and real renderer FPS. Interactive controls must map to actual editor actions. 
+References: https://docs.godotengine.org/en/stable/getting_started/introduction/first_look_at_the_editor.html ; https://threejs.org/docs/pages/TransformControls ; https://github.com/pmndrs/cannon-es.
