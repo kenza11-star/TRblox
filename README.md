@@ -60,3 +60,5 @@ Timeline panel: create sequences, add R6-style actors, play/pause/stop, scrub, k
 
 ## V1.0 advanced authoring
 Advanced panel: nondestructive axis-aligned box booleans, convex extrusion, local GLB/OBJ static geometry import, seeded biome grid, articulated R6/R15-style models, GUI preview, native visual logic, beam and spatial Sound creation, scene audit. Advanced native classes editable via Explorer/Properties. Browser custom meshes use box collision proxies; GLB import flattens geometry without materials, rig or animations. Native export of custom geometry needs approved Roblox mesh IDs. Beam/Trail preview uses simplified lines. GUI preview does not load Roblox images or execute scripts. Logic is opt-in native only. No automatic asset uploads, no new ENV or migration. Existing projects not modified.
+
+Optional Play Mode render distance and sphere LOD reduce rendering work without changing physics or the authoring scene; not native Roblox streaming or instancing. HUD preview also appears during Play Mode (visual only). Visual logic can trigger existing Roblox animation assets. Native execution unverified.

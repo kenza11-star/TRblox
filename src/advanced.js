@@ -20,7 +20,7 @@ export const ADVANCED={
  Trail:{...fx,Lifetime:n(.05,20,.7),MinLength:n(0,100,.05),FaceCamera:b(true)},
  Animation:{AnimationId:a()},AnimationController:{},Animator:{},Motor6D:{Part0:ref(),Part1:ref(),C0:v(-10000,10000,[0,0,0],'CFramePosition'),C1:v(-10000,10000,[0,0,0],'CFramePosition')},
  StudioGeometry:{Vertices:{kind:'vertices',type:'studioOnly',default:[]},Indices:{kind:'indices',type:'studioOnly',default:[]},RobloxMeshId:a(),RobloxTextureId:a()},
- StudioLogic:{Event:{kind:'enum',type:'studioOnly',values:['Touch','Start'],default:'Touch'},Trigger:ref(),Action:{kind:'enum',type:'studioOnly',values:['ToggleDoor','Checkpoint','SetAttribute','AddAttribute','PlaySound'],default:'ToggleDoor'},Target:ref(),Attribute:s(48,'Coins'),Amount:n(-100000,100000,1),Cooldown:n(.1,60,1),Enabled:b(false)}
+ StudioLogic:{Event:{kind:'enum',type:'studioOnly',values:['Touch','Start'],default:'Touch'},Trigger:ref(),Action:{kind:'enum',type:'studioOnly',values:['ToggleDoor','Checkpoint','SetAttribute','AddAttribute','PlaySound','PlayAnimation'],default:'ToggleDoor'},Target:ref(),Attribute:s(48,'Coins'),Amount:n(-100000,100000,1),Cooldown:n(.1,60,1),Enabled:b(false)}
 };
 export const AUDIO_FIELDS={RollOffMinDistance:n(0,10000,10),RollOffMaxDistance:n(1,10000,100),Playing:b(false)};
 export const GUI_OBJECTS=['Frame','TextLabel','TextButton','ImageLabel','ImageButton'];
@@ -67,7 +67,7 @@ export function validateAdvancedScene(nodes){
  for(const [k,d] of Object.entries(def)){if(p[k]!==undefined)validateAdvanced(d,p[k]);}
  if(n.className==='StudioGeometry'){if(geometries.has(n.parentId))throw Error('Only one geometry per part');geometries.add(n.parentId);const verts=p.Vertices||[],indices=p.Indices||[];if(indices.some(i=>i>=verts.length/3)||Boolean(verts.length)!==Boolean(indices.length))throw Error('Invalid mesh topology');}
  if(['Beam','Trail','Motor6D'].includes(n.className)){for(const k of n.className==='Motor6D'?['Part0','Part1']:['Attachment0','Attachment1']){const t=byId.get(p[k]);if(t&&!(n.className==='Motor6D'?BASE_CLASSES.includes(t.className):t.className==='Attachment'))throw Error('Invalid reference '+k);}}
- if(n.className==='StudioLogic'){if(p.Attribute&&!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(p.Attribute))throw Error('Invalid attribute name');const trigger=byId.get(p.Trigger),target=byId.get(p.Target);if(trigger&&!BASE_CLASSES.includes(trigger.className))throw Error('Trigger must be BasePart');if(target&&(['ToggleDoor','Checkpoint'].includes(p.Action)?!BASE_CLASSES.includes(target.className):p.Action==='PlaySound'?target.className!=='Sound':false))throw Error('Invalid action target');}
+ if(n.className==='StudioLogic'){if(!/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(p.Attribute||''))throw Error('Invalid attribute name');const trigger=byId.get(p.Trigger),target=byId.get(p.Target);if(trigger&&!BASE_CLASSES.includes(trigger.className))throw Error('Trigger must be BasePart');if(target&&(p.Action==='ToggleDoor'?!BASE_CLASSES.includes(target.className):p.Action==='Checkpoint'?target.className!=='SpawnLocation':p.Action==='PlaySound'?target.className!=='Sound':p.Action==='PlayAnimation'?target.className!=='Animation':false))throw Error('Invalid action target');}
  }
 }
 const op=(parentId,name,Position,Size,Color,extra={})=>({type:'create',className:'Part',parentId,name,properties:{Position,Size,Color,Anchored:true,...extra}});
@@ -110,7 +110,7 @@ export function buildRig({origin=[0,0,0],rig='R6',name='Articulated rig',animati
  const skin=[.96,.79,.24],shirt=[.05,.38,.68],legs=[.43,.57,.26];add(rig==='R6'?'Torso':'LowerTorso',[0,3,0],[2,rig==='R6'?2:1,1],shirt);
  const torso=rig==='R6'?'Torso':'UpperTorso';if(rig==='R15')add(torso,[0,4,0],[2,1,1],shirt,'LowerTorso');add('Head',[0,5.05,0],[1.2,1.1,1.1],skin,torso);
  for(const [side,sign] of [['Left',-1],['Right',1]]){if(rig==='R6'){add(side+' Arm',[1.5*sign,3,0],[1,2,1],skin,torso);add(side+' Leg',[.5*sign,1,0],[1,2,1],legs,torso);}else{add(side+'UpperArm',[1.5*sign,3.75,0],[.9,.9,.9],skin,torso);add(side+'LowerArm',[1.5*sign,2.85,0],[.85,.9,.85],skin,side+'UpperArm');add(side+'Hand',[1.5*sign,2.2,0],[.75,.4,.8],skin,side+'LowerArm');add(side+'UpperLeg',[.5*sign,1.9,0],[.95,1.2,.95],legs,'LowerTorso');add(side+'LowerLeg',[.5*sign,.9,0],[.9,.8,.9],legs,side+'UpperLeg');add(side+'Foot',[.5*sign,.3,.15],[.9,.4,1.2],legs,side+'LowerLeg');}}
- const controller=id();out.push({type:'create',id:controller,className:'AnimationController',parentId:model},{type:'create',className:'Animator',parentId:controller});if(animationId)out.push({type:'create',className:'Animation',parentId:controller,properties:{AnimationId:animationId}});return out;
+ const controller=id();out.push({type:'create',id:controller,className:'AnimationController',parentId:model},{type:'create',className:'Animator',parentId:controller});if(animationId){const anim=id();out.push({type:'create',id:anim,className:'Animation',parentId:controller,properties:{AnimationId:animationId}},{type:'create',className:'StudioLogic',parentId,name:'Play rig animation',properties:{Event:'Start',Action:'PlayAnimation',Target:anim,Enabled:false}});}return out;
 }
 export function auditScene(scene){
  const nodes=scene.instances,map=new Map(nodes.map(n=>[n.id,n])),counts={},refs=[],boxes=[];let triangles=0;
