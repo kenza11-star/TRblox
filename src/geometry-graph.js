@@ -14,6 +14,6 @@ export function evaluateGeometryGraph(input,graph){
  else{const a=resolve(n.a),operation=n.kind.toLowerCase(),amount=n.amount??.1,axis=n.axis??0;g=evaluateModifiers(a,[{operation,amount,axis}]);}
  g=mesh(g);visiting.delete(id);cache.set(id,g);report.push({id,kind:n.kind,vertices:g.Vertices.length/3,triangles:g.Indices.length/3});return g;
  }
- const properties=resolve(graph.output);if(graph.output==='source')throw Error('Choose an operation as output');return {properties,report};
+ if(graph.output==='source')throw Error('Choose an operation as output');const properties=resolve(graph.output);for(const n of graph.nodes)resolve(n.id);return {properties,report};
 }
 export function defaultGeometryGraph(){return {nodes:[{id:'n1',kind:'Transform',a:'source',scale:.45,offset:[-.25,0,0]},{id:'n2',kind:'Transform',a:'source',scale:.45,offset:[.25,0,0]},{id:'n3',kind:'Join',a:'n1',b:'n2'}],output:'n3'};}
