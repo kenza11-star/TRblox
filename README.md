@@ -120,3 +120,6 @@ Session requests are generation-scoped; old 401s cannot lock a newer session. Lo
 
 ### V9.0-dev.9 interaction fixes
 Pin CI to Ubuntu 24.04 for the Playwright version in use. Advanced and AI 3D follow selection; open panels refresh on project changes. Stale Advanced actions and Luau source overwrites are rejected, failed transforms restore the authoring scene, and errors are shown inside dialogs instead of only in the status bar.
+
+### V9.0-dev.10 mobile and render fixes
+Mobile dock bounds follow the measured bottom-panel height, keeping tool tabs clickable. Late upstream 401 responses no longer overwrite login cookies; explicit logout still clears them. Rendering pauses behind authentication and in hidden tabs. Static beams avoid redundant position-buffer uploads; LOD preserves intentionally hidden meshes such as the custom player source proxy. The browser smoke test keeps its original mobile interaction, without forced clicks.

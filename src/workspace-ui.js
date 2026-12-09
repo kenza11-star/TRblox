@@ -59,4 +59,6 @@ export function installWorkspaceUI({app,workspace,onFocus,onView,onReset}){
  $('viewportFocus').onclick=onFocus;$('viewportPerspective').onclick=()=>onView('perspective');
  $('viewportSolo').onclick=()=>{const solo=workspace.classList.contains('solo-view');if(solo){workspace.classList.remove('solo-view');}else{workspace.classList.add('solo-view');} $('viewportSolo').classList.toggle('active',!solo);};
  new ResizeObserver(apply).observe(workspace);apply();
+ // Mobile side docks stop above the real bottom panel instead of intercepting its tabs.
+ const panel=$('panel'),panelHeight=()=>{const value=Math.ceil(panel.getBoundingClientRect().height)+'px';if(workspace.style.getPropertyValue('--panel-covered-height')!==value)workspace.style.setProperty('--panel-covered-height',value);};new ResizeObserver(panelHeight).observe(panel);panelHeight();
 }
