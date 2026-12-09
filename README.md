@@ -86,3 +86,6 @@ Remember selected object per project. Viewport Verts/Bones overlays update from 
 
 ## V4 topology foundation
 Edit Mode in Model ribbon or Properties for editable meshes. Tap vertex, edge or triangle face, multi-select, move, split edge, inset/extrude triangle, weld/merge, delete/flip faces and undo. Up to eight temporary modifiers previewed in order, then explicitly applied and saved with revision protection. The stack is not persisted before application. Triangle topology only, no full quad/CSG/remesh. MCP uses identical shared topology module.
+
+## V5–V8 foundations
+Character / Rig adds 17-bone approximate A/T-pose humanoid auto skinning with four influences, local GLB and Idle/Walk/Run/Jump. UV / Surface persists projection scale and offset and edits PBR surface controls. Timeline has a graph editor for existing scene easing curves. Cloth panel bakes bounded spring-constraint deformation of grid meshes. Mesh Workflow allows local dry-run review and atomic commit, sharing algorithm with MCP. No auto retargeting, full IK, weight painting, texture painting, shader graphs, cloth collision or Blender-equivalent fidelity. Existing maps are unchanged. Original model files remain in browser storage.

@@ -57,3 +57,5 @@
 .viewport-actions #viewportVertices,.viewport-actions #viewportBones{font-size:10px;min-width:35px;padding:2px 5px}.viewport-actions button[aria-pressed=true]{background:#354f68;color:#e3f2ff;border-color:#7195b8}.character-tools input[type=file]{max-width:170px;font-size:10px}
 
 .modifier-rows{display:grid;gap:3px}.sculpt-controls input[type=number]{max-width:65px}.modifier-rows .projectrow span{flex:1}
+
+.pro-preview{display:block;width:min(100%,560px);height:auto;max-height:240px;border:1px solid #4b5159}.workflow-json{display:block;width:100%;min-height:100px;font-family:monospace}.workflow-report{max-height:130px;overflow:auto;font-size:10px}.curve-editor{display:grid;gap:5px}.curve-editor .timeline-tools{flex-wrap:wrap}
