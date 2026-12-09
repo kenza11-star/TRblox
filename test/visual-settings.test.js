@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {visualSettings,PRESETS,materialValues} from '../src/visual-settings.js';
+test('visual parameters are bounded and invalid colors rejected',()=>{const v=visualSettings({exposure:99,fog:-2,sky:'invalid',quality:'bad',particle:'bad'});assert.equal(v.exposure,3);assert.equal(v.fog,0);assert.equal(v.sky,'#c3cbd6');assert.equal(v.quality,'Balanced');assert.equal(v.particle,'None');});
+test('material and environment previews produce distinct physical parameters',()=>{assert.ok(materialValues({Material:'Metal'}).metalness>.7);assert.ok(materialValues({Material:'Glass'}).roughness<.2);assert.ok(materialValues({Material:'Neon'}).emissiveIntensity>1);assert.ok(PRESETS.Night.sun<PRESETS.Daylight.sun);});

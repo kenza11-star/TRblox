@@ -1,0 +1,66 @@
+import * as T from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {visualSettings,materialValues} from './visual-settings.js';
+const LIGHTS=new Set(['PointLight','SpotLight','SurfaceLight']);
+export class StudioVisuals{
+ constructor(v){this.v=v;this.lights=new Map();this.settings=visualSettings();this.size=new T.Vector2();this.clock=0;this.particles=null;this.apply(this.settings);}
+ material(m,p){const val=materialValues(p);m.metalness=val.metalness;m.roughness=val.roughness;m.emissive.copy(m.color);m.emissiveIntensity=val.emissiveIntensity;}
+ apply(input){
+ const s=this.settings=visualSettings(input),v=this.v,r=v.renderer;
+ v.scene.background.set(s.sky);v.scene.fog.color.set(s.sky);v.scene.fog.density=s.fog;
+ v.sun.intensity=s.sun;v.hemi.intensity=s.ambient;v.sun.color.set(s.preset==='Sunset'?0xffbb83:s.preset==='Night'?0x98b8ff:0xfff4e6);
+ r.toneMapping=s.bloom||s.preset!=='Studio'?T.ACESFilmicToneMapping:T.NoToneMapping;r.toneMappingExposure=s.exposure;
+ r.shadowMap.enabled=s.shadows&&s.quality!=='Low';v.sun.castShadow=r.shadowMap.enabled;
+ const ratio=Math.min(globalThis.devicePixelRatio||1,{Low:.8,Balanced:1.25,High:1.75}[s.quality]);
+ if(r.getPixelRatio()!==ratio){r.setPixelRatio(ratio);r.setSize(Math.max(1,v.host.clientWidth),Math.max(1,v.host.clientHeight),false);}
+ // Optional environment reflections for materials. Generate once, not per frame.
+ if(s.quality==='High'||s.preset==='Material preview'){
+  if(!this.env){const pm=new T.PMREMGenerator(r),room=new RoomEnvironment();this.env=pm.fromScene(room,.04);room.dispose();pm.dispose();}
+  v.scene.environment=this.env.texture;
+ }else v.scene.environment=null;
+ if(s.bloom&&s.quality!=='Low'){
+  if(!this.composer){this.composer=new EffectComposer(r);this.composer.addPass(new RenderPass(v.scene,v.camera));this.bloom=new UnrealBloomPass(new T.Vector2(1,1),.65,.35,1);this.composer.addPass(this.bloom);this.composer.addPass(new OutputPass());}
+  this.composer.setPixelRatio(Math.min(1,ratio));this.resize(Math.max(1,v.host.clientWidth),Math.max(1,v.host.clientHeight));
+ }
+ this.syncParticles();this.syncLights(v.nodes);
+ }
+ resize(w,h){if(this.composer)this.composer.setSize(w,h);}
+ lightParent(n,nodes){const parent=nodes.get(n.parentId);if(!parent)return null;if(parent.className==='Attachment'){const mesh=this.v.meshes.get(parent.parentId);return mesh?{mesh,attachment:parent}:null;}const mesh=this.v.meshes.get(parent.id);return mesh?{mesh}:null;}
+ syncLights(nodes){
+ const available=[...nodes.values()].filter(n=>LIGHTS.has(n.className)&&this.lightParent(n,nodes)).slice(0,12),keep=new Set(available.map(n=>n.id));
+ for(const [id,item] of this.lights)if(!keep.has(id)){this.v.scene.remove(item.light);if(item.light.target)this.v.scene.remove(item.light.target);item.light.dispose();this.lights.delete(id);}
+ let shadows=0;
+ for(const n of available){
+  const p=n.properties||{},parent=this.lightParent(n,nodes);let item=this.lights.get(n.id);
+  if(!item){const light=n.className==='PointLight'?new T.PointLight():new T.SpotLight();this.v.scene.add(light);if(light.target)this.v.scene.add(light.target);item={light,parent};this.lights.set(n.id,item);}
+  item.parent=parent;const l=item.light;l.color.setRGB(...(p.Color||[1,1,1]),T.SRGBColorSpace);l.intensity=Math.max(0,p.Brightness??1)*15;l.distance=p.Range??12;l.decay=2;l.visible=p.Enabled!==false;
+  l.castShadow=!!(this.settings.shadows&&this.settings.quality==='High'&&p.Shadows&&l.isSpotLight&&shadows++<1);
+  if(l.isSpotLight){l.angle=T.MathUtils.degToRad(Math.max(1,Math.min(179,p.Angle??45)))/2;l.penumbra=n.className==='SurfaceLight'?.8:.35;l.shadow.mapSize.set(512,512);}
+ }
+ this.updateLights();
+ }
+ updateLights(){for(const {light,parent} of this.lights.values()){
+ const {mesh,attachment}=parent;mesh.updateMatrixWorld(true);light.position.copy(mesh.position);
+ const q=mesh.quaternion.clone();if(attachment){const p=attachment.properties||{};light.position.add(new T.Vector3(...(p.Position||[0,0,0])).applyQuaternion(q));q.multiply(new T.Quaternion().setFromEuler(new T.Euler(...(p.Orientation||[0,0,0]).map(T.MathUtils.degToRad),'YXZ')));}
+ if(light.target){light.target.position.copy(light.position).add(new T.Vector3(0,0,-1).applyQuaternion(q));light.target.updateMatrixWorld();}
+ }}
+ clearParticles(){if(!this.particles)return;this.v.scene.remove(this.particles.points);this.particles.points.geometry.dispose();this.particles.points.material.map?.dispose();this.particles.points.material.dispose();this.particles=null;}
+ syncParticles(){
+ const s=this.settings;if(s.particle==='None'||!s.particleTarget){this.clearParticles();return;}
+ if(this.particles?.kind===s.particle&&this.particles?.target===s.particleTarget)return;
+ this.clearParticles();const n=s.particle==='Mist'?100:120,positions=new Float32Array(n*3),seed=Array.from({length:n},(_,i)=>({a:i*2.39996323,r:((i*73)%127)/127,t:((i*47)%131)/131}));
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=32;const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.22,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,32,32);
+ const texture=new T.CanvasTexture(canvas),geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));const mist=s.particle==='Mist';
+ const material=new T.PointsMaterial({map:texture,color:mist?0xcddbe3:s.particle==='Sparks'?0xffb34b:0xd5f992,size:mist?2.2:.28,transparent:true,opacity:mist?.20:.9,depthWrite:false,blending:mist?T.NormalBlending:T.AdditiveBlending});
+ const points=new T.Points(geometry,material);points.frustumCulled=false;this.v.scene.add(points);this.particles={kind:s.particle,target:s.particleTarget,points,seed};
+ }
+ updateParticles(dt){const p=this.particles;if(!p)return;const mesh=this.v.meshes.get(p.target);p.points.visible=!!mesh;if(!mesh)return;this.clock+=dt;p.points.position.copy(mesh.position);
+ const arr=p.points.geometry.attributes.position.array;
+ for(let i=0;i<p.seed.length;i++){const {a,r,t}=p.seed[i],age=(t+this.clock*(p.kind==='Sparks'?.8:p.kind==='Mist'?.13:.22))%1,angle=a+this.clock*.35,spread=p.kind==='Mist'?4:2;const radius=spread*r*(.5+age);arr[i*3]=Math.cos(angle)*radius;arr[i*3+1]=mesh.scale.y*.5+(p.kind==='Sparks'?7*age*(1-age):p.kind==='Mist'?age*3:1+Math.sin(angle+t)*1.5);arr[i*3+2]=Math.sin(angle)*radius;}p.points.geometry.attributes.position.needsUpdate=true;
+ }
+ render(dt){this.updateLights();this.updateParticles(dt);if(this.settings.bloom&&this.settings.quality!=='Low'&&this.composer)this.composer.render(dt);else this.v.renderer.render(this.v.scene,this.v.camera);}
+}

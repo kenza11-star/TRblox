@@ -37,3 +37,6 @@ Optional public avatar 3D thumbnail loader, restricted to a configured user ID a
 
 ## V0.3.3 — built-in Classic R6 character
 Supersedes external avatar loading from V0.3.2. Playtest is independent of Roblox profile, avatar key and numeric user ID. See ROBLOX_SETUP.md. Fullscreen controls and existing editor/cloud integration remain unchanged. External avatar endpoints now return 410.
+
+## V0.4.0 — locomotion and visual preview
+Separate zero-friction character contact material, acceleration-based horizontal movement at fixed physics steps, pointer capture fallback and blur reset. Visuals ribbon includes environment presets, local render quality, lighting exposure, fog, bloom, shadows, and attached particle preview. PointLight and SpotLight are rendered from saved scene nodes; SurfaceLight is approximated by a wide spotlight. Max 12 rendered scene lights, one optional spotlight shadow in High quality. Environment effects and particle previews are browser-local per project and not serialized to Roblox or MCP. Low quality disables bloom/shadows. High/material preview uses procedural environment reflection. No new credentials or backend schema changes. Not native Blender or Roblox rendering.
