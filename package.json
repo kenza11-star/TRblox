@@ -1,20 +1,22 @@
 {
   "name": "trblox",
-  "version": "9.0.0-dev.7",
+  "version": "9.0.0-dev.8",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node scripts/browser-smoke.mjs"
   },
   "dependencies": {
     "three": "0.170.0",
     "cannon-es": "0.20.0"
   },
   "devDependencies": {
-    "vite": "6.4.1"
+    "vite": "6.4.1",
+    "playwright": "1.51.1"
   },
   "engines": {
     "node": ">=22"

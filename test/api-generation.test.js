@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {StudioAPI} from '../src/api.js';
+test('old 401 cannot lock a new session',async()=>{let release;const pending=new Promise(r=>{release=r;});const api=new StudioAPI({fetcher:()=>pending});let lock=0;api.onUnauthorized=()=>{lock++;};const call=api.call('get_project');api.invalidate();release({ok:false,status:401,json:async()=>({ok:false})});await assert.rejects(call,/Session changed/);assert.equal(lock,0);});
+test('current unauthorized still signals lock',async()=>{const api=new StudioAPI({fetcher:async()=>({ok:false,status:401,json:async()=>({ok:false})})});let lock=0;api.onUnauthorized=()=>{lock++;};await assert.rejects(api.call('get_project'),/HTTP 401/);assert.equal(lock,1);});

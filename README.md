@@ -114,3 +114,6 @@ Advanced > Game UI > Drag layout moves visible native GUI instances and saves re
 
 ### V9.0-dev.7 stability
 Avoids full scene synchronization for UI-only renders, bounds concurrent GLB loading to two, ignores stale asset/session responses, releases decoded image bitmaps, clears deleted timeline selection before restoring the scene, guards V9 dialogs against stale revisions and serializes snapshot saves. Authentication requirements remain unchanged.
+
+### V9.0-dev.8 session and browser checks
+Session requests are generation-scoped; old 401s cannot lock a newer session. Logout and snapshot restore serialize mutations, stale character loads are rejected, and viewport material settings are reapplied only when relevant part properties change or a restore requires it. Browser smoke tests run the production bundle in Chromium with a mocked project API, no real credentials or Roblox calls.
