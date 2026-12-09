@@ -19,6 +19,7 @@ export const ADVANCED={
  Beam:{...fx,Width0:n(0,32,.3),Width1:n(0,32,.3),CurveSize0:n(-256,256,0),CurveSize1:n(-256,256,0),FaceCamera:b(true),Segments:int(1,100,12),TextureSpeed:n(-20,20,1),TextureLength:n(.1,100,1)},
  Trail:{...fx,Lifetime:n(.05,20,.7),MinLength:n(0,100,.05),FaceCamera:b(true)},
  Animation:{AnimationId:a()},AnimationController:{},Animator:{},Motor6D:{Part0:ref(),Part1:ref(),C0:v(-10000,10000,[0,0,0],'CFramePosition'),C1:v(-10000,10000,[0,0,0],'CFramePosition')},
+ StudioCode:{Source:{kind:'code',type:'studioOnly',max:64000,default:''}},
  StudioBuildStage:{Label:{...s(100,'Ready'),type:'studioOnly'},Step:{...int(1,30,1),type:'studioOnly'},Total:{...int(1,30,1),type:'studioOnly'},OperationCount:{...int(1,50,1),type:'studioOnly'}},
  StudioAsset:{SourceFormat:{...s(16),type:'studioOnly'},SourceName:{...s(100),type:'studioOnly'},AnimationNames:{...s(2000),type:'studioOnly'},AssetKey:s(64),Clip:s(200),RobloxMeshId:a(),RobloxTextureId:a()},
  StudioGeometry:{UVMode:{kind:'enum',type:'studioOnly',values:['Auto','XY','XZ','YZ','Cylindrical','Spherical'],default:'Auto'},UVScale:v(.1,16,[1,1],'studioOnly'),UVOffset:v(-4,4,[0,0],'studioOnly'),SourceFormat:{...s(16),type:'studioOnly'},SourceName:{...s(100),type:'studioOnly'},Vertices:{kind:'vertices',type:'studioOnly',default:[]},Indices:{kind:'indices',type:'studioOnly',default:[]},RobloxMeshId:a(),RobloxTextureId:a()},
@@ -35,6 +36,7 @@ export function validateAdvanced(d,x){
  switch(d.kind){
  case 'number':ok=finite(x,d.min,d.max)&&(d.type!=='int'||Number.isInteger(x));break;
  case 'boolean':ok=typeof x==='boolean';break;
+ case 'code':ok=typeof x==='string'&&x.length<=d.max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]/.test(x);break;
  case 'text':ok=typeof x==='string'&&x.length<=d.max&&!/[\u0000-\u001f\uFFFE\uFFFF]/.test(x);break;
  case 'asset':ok=typeof x==='string'&&(x===''||/^rbxassetid:\/\/[1-9][0-9]{0,19}$/.test(x));break;
  case 'ref':ok=typeof x==='string'&&(x===''||UUID.test(x));break;
@@ -57,12 +59,13 @@ export function advancedParent(cls,pc){
  if(cls==='AnimationController')return pc==='Model';
  if(cls==='Animation')return ['Model','Folder','ReplicatedStorage','AnimationController'].includes(pc);
  if(cls==='StudioGeometry'||cls==='StudioAsset')return BASE_CLASSES.includes(pc);
- if(cls==='StudioLogic'||cls==='StudioBuildStage')return pc==='Workspace';
+ if(cls==='StudioCode'||cls==='StudioLogic'||cls==='StudioBuildStage')return pc==='Workspace';
  return true;
 }
 export function validateAdvancedScene(nodes){
  const byId=new Map(nodes.map(n=>[n.id,n])),count=cls=>nodes.filter(n=>cls.includes(n.className)).length;
  if(count(['StudioLogic'])>48||count(['ScreenGui',...GUI_OBJECTS,'UICorner','UIStroke'])>160||count(['Beam','Trail'])>48)throw Error('Advanced scene limits exceeded');
+ if(count(['StudioCode'])>32)throw Error('Maximum 32 Code Studio scripts');
  if(count(['StudioBuildStage'])>1)throw Error('Only one build progress marker');
  const geometries=new Set();
  for(const n of nodes){const def=ADVANCED[n.className];if(!def)continue;const p=n.properties;
