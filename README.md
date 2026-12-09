@@ -99,3 +99,6 @@ Advanced panel adds connected seeded dungeons, Orbit/Dolly/Reveal camera paths, 
 
 ### V9.0-dev.2 Geometry Nodes
 Mesh Workflow now has an actual bounded branched graph with source, transform, join, primitive and existing modifier nodes. Choose input connections and output, preview projected wireframe and bake to selected mesh after revision checks. JSON can be copied/imported; graph itself is not persisted to cloud, and no new MCP endpoint is added. Linear workflow is preserved.
+
+### V9.0-dev.3 Texture Paint
+UV / Surface adds a separate WebGL texture painting modal for an editable mesh. Paint on the 3D surface or 512×512 UV canvas, adjust brush size/color/opacity, undo eight strokes, clear, export PNG and save a separate textured static GLB locally. Projection overlaps and seams remain; no custom atlas, texture-layer blending, native Roblox texture upload or imported rig preservation. Original scene untouched. Browser painting/export needs runtime acceptance.
