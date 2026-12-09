@@ -50,7 +50,7 @@ export class Viewport{
   this.guide.visible=this.grid.visible&&!nodes.some(n=>n.name==='Baseplate');this.visuals.syncScene(this.nodes);this.advanced.sync(this.nodes);this.assets.sync(this.nodes);this.timeline.sync(this.nodes);this.select(this.selected);
  }
  setGrid(on){this.grid.visible=on;this.guide.visible=on&&![...this.nodes.values()].some(n=>n.name==='Baseplate'&&isPart(n));}
- select(id){this.selected=id;this.gizmo.detach();if(this.outline){this.scene.remove(this.outline);this.outline.geometry.dispose();this.outline.material.dispose();this.outline=null;}const m=this.meshes.get(id);if(!m||this.playing)return;this.outline=new T.BoxHelper(m,0x67b5ff);this.scene.add(this.outline);if(this.mode!=='select')this.gizmo.attach(m);}
+ select(id){this.selected=id;this.gizmo.detach();if(this.outline){this.scene.remove(this.outline);this.outline.geometry.dispose();this.outline.material.dispose();this.outline=null;}const n=this.nodes.get(id);const m=this.meshes.get(['StudioGeometry','StudioAsset'].includes(n?.className)?n.parentId:id);if(!m||this.playing)return;this.outline=new T.BoxHelper(m,0x67b5ff);this.scene.add(this.outline);if(this.mode!=='select')this.gizmo.attach(m);}
  setMode(m){this.mode=m;if(m!=='select')this.gizmo.setMode(m);this.select(this.selected);}
  setSnap(on,step=1){this.snap=on;this.step=step;this.gizmo.setTranslationSnap(on?step:null);this.gizmo.setRotationSnap(on?15*rad:null);this.gizmo.setScaleSnap(on?.25:null);}
  setView(view){const p=this.orbit.target.clone(),d=Math.max(15,this.camera.position.distanceTo(p));const vec={top:[0,1,.0001],front:[0,0,1],right:[1,0,0],perspective:[.7,.55,.7]}[view]||[.7,.55,.7];this.camera.position.copy(p).add(new T.Vector3(...vec).normalize().multiplyScalar(d));this.orbit.update();}
