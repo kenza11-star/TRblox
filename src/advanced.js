@@ -20,8 +20,8 @@ export const ADVANCED={
  Trail:{...fx,Lifetime:n(.05,20,.7),MinLength:n(0,100,.05),FaceCamera:b(true)},
  Animation:{AnimationId:a()},AnimationController:{},Animator:{},Motor6D:{Part0:ref(),Part1:ref(),C0:v(-10000,10000,[0,0,0],'CFramePosition'),C1:v(-10000,10000,[0,0,0],'CFramePosition')},
  StudioBuildStage:{Label:{...s(100,'Ready'),type:'studioOnly'},Step:{...int(1,30,1),type:'studioOnly'},Total:{...int(1,30,1),type:'studioOnly'},OperationCount:{...int(1,50,1),type:'studioOnly'}},
- StudioAsset:{AssetKey:s(64),Clip:s(200),RobloxMeshId:a(),RobloxTextureId:a()},
- StudioGeometry:{Vertices:{kind:'vertices',type:'studioOnly',default:[]},Indices:{kind:'indices',type:'studioOnly',default:[]},RobloxMeshId:a(),RobloxTextureId:a()},
+ StudioAsset:{SourceFormat:{...s(16),type:'studioOnly'},SourceName:{...s(100),type:'studioOnly'},AnimationNames:{...s(2000),type:'studioOnly'},AssetKey:s(64),Clip:s(200),RobloxMeshId:a(),RobloxTextureId:a()},
+ StudioGeometry:{SourceFormat:{...s(16),type:'studioOnly'},SourceName:{...s(100),type:'studioOnly'},Vertices:{kind:'vertices',type:'studioOnly',default:[]},Indices:{kind:'indices',type:'studioOnly',default:[]},RobloxMeshId:a(),RobloxTextureId:a()},
  StudioLogic:{Event:{kind:'enum',type:'studioOnly',values:['Touch','Start'],default:'Touch'},Trigger:ref(),Action:{kind:'enum',type:'studioOnly',values:['ToggleDoor','Checkpoint','SetAttribute','AddAttribute','PlaySound','PlayAnimation'],default:'ToggleDoor'},Target:ref(),Attribute:s(48,'Coins'),Amount:n(-100000,100000,1),Cooldown:n(.1,60,1),Enabled:b(false)}
 };
 export const AUDIO_FIELDS={RollOffMinDistance:n(0,10000,10),RollOffMaxDistance:n(1,10000,100),Playing:b(false)};
