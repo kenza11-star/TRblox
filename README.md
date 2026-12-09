@@ -111,3 +111,6 @@ Character editor adds mapped Idle/Walk/Run/Jump state controls with adjustable c
 
 ### V9.0-dev.6 GUI drag and multi-view references
 Advanced > Game UI > Drag layout moves visible native GUI instances and saves reviewed positions atomically with revision protection. AI 3D > Multi-view references creates a local Front/Side/Back contact sheet for manual sharing with the AI. No neural reconstruction, reference upload endpoint, or automatic visual interpretation. Browser interaction needs runtime testing.
+
+### V9.0-dev.7 stability
+Avoids full scene synchronization for UI-only renders, bounds concurrent GLB loading to two, ignores stale asset/session responses, releases decoded image bitmaps, clears deleted timeline selection before restoring the scene, guards V9 dialogs against stale revisions and serializes snapshot saves. Authentication requirements remain unchanged.
