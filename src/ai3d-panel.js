@@ -1,3 +1,4 @@
+import {openReferenceBoard} from './reference-board.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {decodeAsset,getAsset,listAssets,saveAsset} from './asset-library.js';
@@ -28,7 +29,7 @@ export function renderAI3D(h,ctx){
  const make=btn('Build local GLB',guard(async()=>{make.disabled=true;try{recipe=characterRecipe(Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.type==='checkbox'?v.checked:v.value])));status.textContent='Building GLB locally…';const bytes=await exportCharacter(recipe);const asset=await saveAsset(recipe.name+'.glb',bytes);await preview(asset);}finally{make.disabled=false;}}),'primary');
  modal('Free character builder',[form,note('Procedural character mesh with articulated joints, materials, and Idle, Walk, Run, Jump clips. No external AI request, no photo upload, no API key. Not a photorealistic image reconstruction or a skinned R15 rig.'),status],[make]);
  }
- h.append(el('div',{class:'advanced-buttons'},[btn('Build character',generator,'primary'),btn('Import full GLB',guard(()=>importLocal())),btn('Asset library',guard(library)),btn('Load MCP recipe',()=>{const input=el('textarea',{placeholder:'Paste JSON from prepare_character_recipe'});modal('Load character recipe',[input,note('Ask your connected AI to interpret your prompt or reference and use prepare_character_recipe. Review the generated JSON here.')],[btn('Review',guard(async()=>{recipe=characterRecipe(JSON.parse(input.value));generator();}),'primary')]);})]));
+ h.append(el('div',{class:'advanced-buttons'},[btn('Build character',generator,'primary'),btn('Multi-view references',guard(()=>openReferenceBoard({el,btn,modal,handle}))),btn('Import full GLB',guard(()=>importLocal())),btn('Asset library',guard(library)),btn('Load MCP recipe',()=>{const input=el('textarea',{placeholder:'Paste JSON from prepare_character_recipe'});modal('Load character recipe',[input,note('Ask your connected AI to interpret your prompt or reference and use prepare_character_recipe. Review the generated JSON here.')],[btn('Review',guard(async()=>{recipe=characterRecipe(JSON.parse(input.value));generator();}),'primary')]);})]));
  const target=project.scene.instances.find(n=>n.id===selected&&n.className==='StudioAsset');if(target)h.append(btn('Relink selected GLB',guard(()=>importLocal(true))));
  h.append(note('Free local character builder and MCP geometry tools. No paid API keys required.'),note('Full GLB assets preserve materials, bones and clips in local storage. Other devices need the original GLB. Scene export uses a box proxy or approved SpecialMesh ID; use Roblox Importer for the full model.'));
 }

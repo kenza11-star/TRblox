@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {moveGuiPosition,guiMoveOperations} from '../src/gui-designer-math.js';
+test('drag preserves scales and changes only pixel offsets',()=>{assert.deepEqual(moveGuiPosition([.5,10,.25,-3],12.4,-5.6),[.5,22,.25,-9]);assert.throws(()=>moveGuiPosition([0,9999,0,0],20,0));});
+test('save emits changed existing elements only',()=>{const originals=new Map([['a',[0,0,0,0]],['b',[0,0,0,0]]]),changes=new Map([['a',[0,10,0,4]],['b',[0,0,0,0]],['bad',[0,1,0,1]]]);assert.deepEqual(guiMoveOperations(originals,changes),[{type:'update',id:'a',properties:{Position:[0,10,0,4]}}]);});

@@ -108,3 +108,6 @@ Advanced > NPC Designer creates a block NPC, editable closed patrol timeline and
 
 ### V9.0-dev.5 Animation state preview and cloth obstacle
 Character editor adds mapped Idle/Walk/Run/Jump state controls with adjustable crossfade using real imported clips; preview only, not a native saved state-machine script. Cloth bake supports bounded wind and optional normalized sphere collision (no self-collision or live dynamics). Existing workflows are preserved.
+
+### V9.0-dev.6 GUI drag and multi-view references
+Advanced > Game UI > Drag layout moves visible native GUI instances and saves reviewed positions atomically with revision protection. AI 3D > Multi-view references creates a local Front/Side/Back contact sheet for manual sharing with the AI. No neural reconstruction, reference upload endpoint, or automatic visual interpretation. Browser interaction needs runtime testing.
