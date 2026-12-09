@@ -18,5 +18,5 @@ export class AssetScene{
  }
  play(item,name){if(item.clip===name)return;item.clip=name;item.loaded.mixer.stopAllAction();const clip=item.loaded.clips.find(c=>c.name===name);if(clip)item.loaded.mixer.clipAction(clip).play();}
  frame(dt){for(const x of this.items.values())if(x.loaded&&x.mesh.visible)x.loaded.mixer.update(dt);}
- refresh(){for(const [id,x] of this.items)if(x.error)this.remove(id);this.sync(this.v.nodes);}
+ refresh(key){for(const [id,x] of this.items)if(x.error||x.key===key)this.remove(id);this.sync(this.v.nodes);}
 }
