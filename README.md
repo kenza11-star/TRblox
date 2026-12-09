@@ -71,3 +71,6 @@ Model, Assets, Materials, AI Progress panels. 12 editable procedural primitives,
 
 ## V3.1 Clay Modeling
 Model panel: 12 extra clay/base shapes, four segmented mannequin recipes, and interactive isolated 3D sculpt preview with push/pull/grab/relax, radius, strength, X symmetry, wireframe, orbit, undo, reset, global bend/twist/taper/bulge/flatten, subdivision and explicit apply. All meshes are editable StudioGeometry, original procedural assets, no external assets or paid providers. Sculpting uses normalized bounds; no dynamic remesh or continuous skinning. Stale geometry is rejected before saving. Roblox compatibility preserved. No new dependencies, ENV, or SQL.
+
+## V3.2 Unified Toolbox
+Objects now contains every procedural primitive, clay base, mannequin and prop; separate Shapes, Clay, Mannequins and Props filters; Indonesian alias search, one-click insert at view target surface, geometry-derived lazy CPU thumbnails (no additional WebGL contexts), frame group selection, quick Sculpt from Properties, refreshed model panel after revision and reused brush buffers. Eight new clay bases and two local brushes are shared with MCP. Existing scenes, Roblox support, API keys and schema unchanged. Browser interaction performance needs real-device verification.

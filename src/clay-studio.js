@@ -1,7 +1,7 @@
 import {primitive,meshOperations} from './mesh-studio.js';
-export const BASE_MESHES=['Wedge','Rounded cube','Clay sphere','Clay block','Ellipsoid','Tube','Ring','Hemisphere','Head base','Torso base','Hand base','Foot base'];
+export const BASE_MESHES=['Wedge','Rounded cube','Clay sphere','Clay block','Ellipsoid','Tube','Ring','Hemisphere','Head base','Torso base','Hand base','Foot base','Grid plane','Hex prism','Frustum','Rounded slab','Eye base','Finger base','Limb base','Ear base'];
 export const MANNEQUINS=['Neutral mannequin','Articulated mannequin','Stylized mannequin','Robot mannequin'];
-export const DEFORMS=['bend','twist','taper','bulge','flatten','push','pull','grab','relax'];
+export const DEFORMS=['bend','twist','taper','bulge','flatten','push','pull','grab','relax','inflate','pinch'];
 const round=x=>Math.round(x*1e6)/1e6,limit=x=>round(Math.min(.5,Math.max(-.5,x)));
 const finite=(x,a,b)=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
 const vec=(x,a,b)=>Array.isArray(x)&&x.length===3&&x.every(v=>finite(v,a,b));
@@ -9,6 +9,14 @@ function checked(v,i){if(v.length>24000||i.length>24000||v.some(x=>!Number.isFin
 function gridBox(n,rounded){const v=[],i=[],map=new Map(),at=p=>{const key=p.map(round).join(',');if(map.has(key))return map.get(key);let q=p;if(rounded){const c=p.map(x=>Math.max(-.32,Math.min(.32,x))),d=p.map((x,j)=>x-c[j]),l=Math.hypot(...d);q=c.map((x,j)=>x+.18*d[j]/l);}const id=v.length/3;v.push(...q);map.set(key,id);return id;};for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){const b=(axis+1)%3,c=(axis+2)%3;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const point=(u,w)=>{const p=[0,0,0];p[axis]=sign*.5;p[b]=u/n-.5;p[c]=w/n-.5;return at(p);};const a=point(x,y),b1=point(x+1,y),c1=point(x,y+1),d=point(x+1,y+1);i.push(...(sign>0?[a,b1,c1,b1,d,c1]:[a,c1,b1,b1,c1,d]));}}return checked(v,i);}
 function rings(profile,n){const v=[],i=[];for(const [rx,y,rz] of profile)for(let k=0;k<n;k++){const a=2*Math.PI*k/n;v.push(rx*Math.cos(a),y,rz*Math.sin(a));}for(let j=0;j<profile.length-1;j++)for(let k=0;k<n;k++){const a=j*n+k,b=j*n+(k+1)%n,c=a+n,d=b+n;i.push(a,c,b,b,c,d);}return checked(v,i);}
 export function baseMesh(shape,resolution=24){if(!BASE_MESHES.includes(shape)||!Number.isInteger(resolution)||resolution<8||resolution>40)throw Error('Invalid base mesh');const n=resolution;
+ if(shape==='Grid plane'){const v=[],i=[],m=Math.min(32,n);for(let z=0;z<=m;z++)for(let x=0;x<=m;x++)v.push(x/m-.5,0,z/m-.5);for(let z=0;z<m;z++)for(let x=0;x<m;x++){const a=z*(m+1)+x,b=a+1,c=a+m+1,d=c+1;i.push(a,c,b,b,c,d);}return checked(v,i);}
+ if(shape==='Hex prism')return rings([[0,-.5,0],[.5,-.5,.5],[.5,.5,.5],[0,.5,0]],6);
+ if(shape==='Frustum')return rings([[0,-.5,0],[.5,-.5,.5],[.28,.5,.28],[0,.5,0]],n);
+ if(shape==='Rounded slab')return gridBox(Math.min(16,Math.max(4,Math.floor(n/2))),true);
+ if(shape==='Eye base')return primitive('UV Sphere',n);
+ if(shape==='Finger base')return rings([[0,-.5,0],[.34,-.47,.34],[.43,-.33,.43],[.48,.04,.48],[.4,.31,.4],[.25,.46,.25],[0,.5,0]],n);
+ if(shape==='Limb base')return rings([[0,-.5,0],[.28,-.47,.28],[.39,-.32,.39],[.49,.05,.49],[.46,.3,.46],[.3,.46,.3],[0,.5,0]],n);
+ if(shape==='Ear base')return rings([[0,-.5,0],[.22,-.43,.24],[.45,-.14,.42],[.48,.2,.45],[.29,.42,.29],[0,.5,0]],n);
  if(shape==='Wedge')return checked([-.5,-.5,-.5,.5,-.5,-.5,.5,-.5,.5,-.5,-.5,.5,-.5,.5,.5,.5,.5,.5],[0,1,2,0,2,3,3,2,5,3,5,4,0,3,4,1,5,2,0,4,5,0,5,1]);
  if(shape==='Rounded cube'||shape==='Clay block')return gridBox(Math.min(20,Math.max(4,Math.floor(n/2))),shape==='Rounded cube');
  if(shape==='Clay sphere'||shape==='Ellipsoid'){const g=primitive('UV Sphere',n);if(shape==='Ellipsoid')g.Vertices=g.Vertices.map((x,k)=>limit(x*(k%3===1?1:k%3===0?.78:.72)));return g;}
@@ -42,7 +50,7 @@ export function deformMesh(g,{operation,axis=1,amount=.1,center=[0,0,0],radius=.
  else if(operation==='twist'){const a=t*amount*Math.PI*2;out[b]=p[b]*Math.cos(a)-p[c]*Math.sin(a);out[c]=p[b]*Math.sin(a)+p[c]*Math.cos(a);}
  else if(operation==='taper'||operation==='bulge'){const f=1+amount*(operation==='taper'?t:1-Math.abs(t)*2)*.75;out[b]*=f;out[c]*=f;}
  else if(operation==='flatten')out[axis]*=1-Math.abs(amount)*.95;
- else{const mirrored=[-center[0],center[1],center[2]],dist=Math.hypot(...p.map((x,j)=>x-center[j])),mirrorDist=symmetry?Math.hypot(...p.map((x,j)=>x-mirrored[j])):Infinity,mirror=mirrorDist<dist,dist0=Math.min(dist,mirrorDist),w=Math.max(0,1-dist0/radius);const fall=w*w*(3-2*w);if(fall>0){if(adj){const near=adj[k/3];if(near.size)for(let j=0;j<3;j++){let sum=0;for(const n of near)sum+=old[n*3+j];out[j]+=Math.abs(amount)*fall*(sum/near.size-p[j]);}}else{const a=amount*fall*(operation==='push'?-1:1);for(let j=0;j<3;j++)out[j]+=direction[j]/dlen*a*(mirror&&j===0?-1:1);}}}
+ else{const mirrored=[-center[0],center[1],center[2]],dist=Math.hypot(...p.map((x,j)=>x-center[j])),mirrorDist=symmetry?Math.hypot(...p.map((x,j)=>x-mirrored[j])):Infinity,mirror=mirrorDist<dist,dist0=Math.min(dist,mirrorDist),w=Math.max(0,1-dist0/radius);const fall=w*w*(3-2*w);if(fall>0){if(adj){const near=adj[k/3];if(near.size)for(let j=0;j<3;j++){let sum=0;for(const n of near)sum+=old[n*3+j];out[j]+=Math.abs(amount)*fall*(sum/near.size-p[j]);}}else if(operation==='inflate'||operation==='pinch'){const focus=mirror?mirrored:center;if(operation==='pinch'){for(let j=0;j<3;j++)out[j]+=(focus[j]-p[j])*Math.abs(amount)*fall*.75;}else{const len=Math.hypot(...p);if(len>1e-6)for(let j=0;j<3;j++)out[j]+=p[j]/len*amount*fall;}}else{const a=amount*fall*(operation==='push'?-1:1);for(let j=0;j<3;j++)out[j]+=direction[j]/dlen*a*(mirror&&j===0?-1:1);}}}
  for(let j=0;j<3;j++)v[k+j]=out[j];
  }return checked(v,idx);
 }

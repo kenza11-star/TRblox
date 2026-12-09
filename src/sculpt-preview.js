@@ -3,10 +3,10 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {deformMesh,DEFORMS} from './clay-studio.js';
 import {subdivide} from './mesh-studio.js';
 const copy=g=>({Vertices:[...g.Vertices],Indices:[...g.Indices]});
-const localBrushes=['push','pull','grab','relax'];
+const localBrushes=['push','pull','grab','relax','inflate','pinch'];
 export function openSculpt(ctx,part,geom){
  const {el,btn,modal,handle,mutate,project,getProject,refresh}=ctx;
- let working=copy(geom.properties),history=[],renderer,orbit,observer,disposed=false,drawing=false,last=null;
+ let working=copy(geom.properties),history=[],renderer,orbit,observer,disposed=false,drawing=false,last=null,lastPaint=0;
  const host=el('div',{class:'sculpt-viewport'}),info=el('p',{class:'notice'}),mode=el('select',{},DEFORMS.map(value=>el('option',{value,text:value}))),axis=el('select',{},['X','Y','Z'].map((text,i)=>el('option',{value:String(i),text}))),radius=el('input',{type:'range',min:'.03',max:'.7',step:'.01',value:'.22'}),amount=el('input',{type:'range',min:'-.4',max:'.4',step:'.01',value:'.08'}),sym=el('input',{type:'checkbox'}),wire=el('input',{type:'checkbox'}),orbitMode=el('input',{type:'checkbox'});axis.value='1';mode.value='push';
  const field=(text,input)=>el('label',{text},[input]);
  const scene=new T.Scene();scene.background=new T.Color(0x282b30);
@@ -17,7 +17,7 @@ export function openSculpt(ctx,part,geom){
  const size=part.properties.Size||[1,1,1],max=Math.max(...size);mesh.scale.set(...size.map(x=>x/max));
  const dialog=document.getElementById('dialog');
  const paint=()=>{if(!disposed&&renderer)renderer.render(scene,camera);};
- const geometry=()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(working.Vertices,3));g.setIndex(working.Indices);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();mesh.geometry.dispose();mesh.geometry=g;info.textContent=working.Vertices.length/3+' vertices · '+working.Indices.length/3+' triangles · '+(orbitMode.checked?'Orbit enabled':'Brush enabled');paint();};
+ const geometry=()=>{let g=mesh.geometry;const pos=g.getAttribute('position');if(pos&&pos.count===working.Vertices.length/3&&g.index?.count===working.Indices.length){pos.array.set(working.Vertices);pos.needsUpdate=true;g.index.array.set(working.Indices);g.index.needsUpdate=true;}else{g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(working.Vertices,3));g.setIndex(working.Indices);mesh.geometry.dispose();mesh.geometry=g;}g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();info.textContent=working.Vertices.length/3+' vertices · '+working.Indices.length/3+' triangles · '+(orbitMode.checked?'Orbit enabled':'Brush enabled');paint();};
  const remember=()=>{history.push(copy(working));if(history.length>12)history.shift();};
  const action=fn=>()=>{try{fn();}catch(e){handle(e);}};
  const args=()=>({operation:mode.value,axis:Number(axis.value),amount:Number(amount.value),radius:Number(radius.value),symmetry:sym.checked});
@@ -28,7 +28,7 @@ export function openSculpt(ctx,part,geom){
  try{renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.append(renderer.domElement);orbit=new OrbitControls(camera,renderer.domElement);orbit.enabled=false;orbit.addEventListener('change',paint);orbit.update();observer=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(w<1||h<1)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();paint();});observer.observe(host);geometry();}catch(e){cleanup();dialog.close();handle(e);return;}
  orbitMode.onchange=()=>{drawing=false;orbit.enabled=orbitMode.checked;geometry();};wire.onchange=()=>{material.wireframe=wire.checked;paint();};
  const canvas=renderer.domElement;
- const stroke=e=>{if(!drawing||orbitMode.checked||!localBrushes.includes(mode.value))return;const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);const hit=ray.intersectObject(mesh,false)[0];if(!hit||!hit.face)return;const pos=mesh.worldToLocal(hit.point.clone());if(last&&last.distanceTo(pos)<.025)return;const center=pos.toArray().map(x=>Math.max(-.5,Math.min(.5,x)));let direction=hit.face.normal.clone();if(mode.value==='grab'&&last){const delta=pos.clone().sub(last);if(delta.lengthSq()>1e-6)direction=delta.normalize();}last=pos;working=deformMesh(working,{...args(),center,direction:direction.toArray()});geometry();};
+ const stroke=e=>{if(!drawing||orbitMode.checked||!localBrushes.includes(mode.value))return;const now=performance.now();if(last&&now-lastPaint<30)return;lastPaint=now;const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);const hit=ray.intersectObject(mesh,false)[0];if(!hit||!hit.face)return;const pos=mesh.worldToLocal(hit.point.clone());if(last&&last.distanceTo(pos)<.025)return;const center=pos.toArray().map(x=>Math.max(-.5,Math.min(.5,x)));let direction=hit.face.normal.clone();if(mode.value==='grab'&&!last){last=pos;return;}if(mode.value==='grab'&&last){const delta=pos.clone().sub(last);if(delta.lengthSq()>1e-6)direction=delta.normalize();}last=pos;working=deformMesh(working,{...args(),center,direction:direction.toArray()});geometry();};
  canvas.addEventListener('pointerdown',e=>{if(orbitMode.checked||!localBrushes.includes(mode.value)||drawing)return;e.preventDefault();drawing=true;last=null;remember();try{canvas.setPointerCapture(e.pointerId);stroke(e);}catch(err){drawing=false;handle(err);}});
  canvas.addEventListener('pointermove',e=>{if(drawing){try{stroke(e);}catch(err){drawing=false;handle(err);}}});for(const k of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(k,()=>{drawing=false;last=null;});
 }
