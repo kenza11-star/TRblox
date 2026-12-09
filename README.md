@@ -54,3 +54,6 @@ Material copy/paste retains native and PBR fields. The external map cache has a 
 
 ## V0.8 native Roblox export
 Visuals > Roblox compatibility shows cloud scene export warnings and counts. Properties > Roblox Export accepts already uploaded, authorized Roblox image IDs and studs-per-tile, clock time and particle texture. These are export controls; the web preview is not the native engine. Publishing still requires configured place IDs, permissions and explicit confirmation. After a successful Published response, an official Roblox place link allows eligible users to test the actual game. No automatic publishing or uploads, no database migration, and no changes to existing maps.
+
+## v0.9 Timeline and map expansion
+Timeline panel: create sequences, add R6-style actors, play/pause/stop, scrub, keyframe lanes, add key by target/channel/value, easing and JSON editor. Saved tracks sync via MCP. Preview restores source scene when stopped. Preview actors and camera/particle channels are browser-only. Native autoplay checkbox opts into generated native server script for anchored parts and lights, not Roblox animation asset upload. Build > Expand ground grid adds bounded tiles; existing scene limits remain. No new ENV or SQL. Browser and native engine acceptance unverified.

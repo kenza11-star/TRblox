@@ -1,3 +1,4 @@
+import {validateSequences} from './timeline.js';
 import {PART_EXT,EXT_CLASSES,extensionFields,extDefaults,validateExt} from './visual-contract.js';
 export const SERVICES=['Workspace','Lighting','ReplicatedStorage','ServerStorage','ServerScriptService','StarterGui','StarterPack','StarterPlayer','SoundService'];
 export const PARTS=['Part','WedgePart','SpawnLocation'];
@@ -26,6 +27,7 @@ export function makeProject(name){
 function checkParent(n,p){
  if(!p)throw Error('Parent tidak ditemukan');
  if(Object.hasOwn(EXT_CLASSES,p.className))throw Error('Visual nodes cannot contain children');
+ if(['StudioSequence','StudioActor'].includes(n.className)&&p.className!=='Workspace')throw Error('Cinematic nodes require Workspace');
  if(n.className==='StudioEnvironment'&&p.className!=='Lighting')throw Error('Environment requires Lighting');
  if(n.className==='StudioEmitter'&&!isPart(p)&&p.className!=='Attachment')throw Error('Emitter requires Part or Attachment');
  if(['Attachment','Decal','SpecialMesh'].includes(n.className)&&!isPart(p))throw Error('Parent harus BasePart');
@@ -55,6 +57,7 @@ export function applyLocal(project,ops){
    }else throw Error('Operasi tidak dikenal');
   }
  }
+ validateSequences(ns);
  if(ns.filter(n=>n.className==='StudioEnvironment').length>1)throw Error('Only one StudioEnvironment per project');
  if(ns.length>3000||JSON.stringify(next.scene).length>2400000)throw Error('Batas scene terlampaui');
  next.revision++;next.updated_at=new Date().toISOString();return {project:next,created};

@@ -5,6 +5,7 @@ export function uiPreferences(raw={}){
  return {left:clamp(raw.left,116,340,186),right:clamp(raw.right,150,420,248),bottom:clamp(raw.bottom,92,420,184),compact:raw.compact===true,ribbon:raw.ribbon===true};
 }
 export function propertyGroup(key){
+ if(['Duration','Loop','NativeEnabled','Tracks'].includes(key))return 'Animation';
  if(key.startsWith('Roblox'))return 'Roblox Export';
  if(key.startsWith('PBR'))return 'PBR Surface';
  if(['Effect','Rate','Lifetime','Speed','ParticleSize','Spread','Opacity','Gravity','Additive'].includes(key))return 'Particles';
