@@ -31,7 +31,7 @@ export class Viewport{
   this.last=performance.now();this.frames=0;this.fpsAt=this.last;this.renderer.setAnimationLoop(t=>this.frame(t));
   this.setSnap(true,1);
  }
- wedge(){const g=new T.BufferGeometry(),v=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[-.5,.5,.5],[.5,.5,.5]];g.setAttribute('position',new T.Float32BufferAttribute(v.flat(),3));g.setIndex([0,1,2,0,2,3,3,2,5,3,5,4,0,3,4,1,5,2,0,4,5,0,5,1]);const out=g.toNonIndexed();out.computeVertexNormals();g.dispose();return out;}
+ wedge(){const g=new T.BufferGeometry(),v=[[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[-.5,.5,.5],[.5,.5,.5]];g.setAttribute('position',new T.Float32BufferAttribute(v.flat(),3));g.setIndex([0,1,2,0,2,3,3,2,5,3,5,4,0,3,4,1,5,2,0,4,5,0,5,1]);const out=g.toNonIndexed();out.computeVertexNormals();const pos=out.getAttribute('position'),normal=out.getAttribute('normal'),uv=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i)),nz=Math.abs(normal.getZ(i));if(nx>=ny&&nx>=nz)uv.push(z+.5,y+.5);else if(ny>=nz)uv.push(x+.5,z+.5);else uv.push(x+.5,y+.5);}out.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.dispose();return out;}
  sync(project){
   if(this.playing||this.dragging)return;
   this.nodes=new Map((project?.scene.instances||[]).map(n=>[n.id,n]));
