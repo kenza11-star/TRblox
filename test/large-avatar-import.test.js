@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {inspectGLB} from '../src/asset-contract.js';
+function fixture(count){const bytes=new TextEncoder().encode(JSON.stringify({asset:{version:'2.0'},accessors:Array.from({length:count},()=>({count:3})),animations:Array.from({length:70},()=>({}))}));const n=Math.ceil(bytes.length/4)*4,b=new ArrayBuffer(20+n),v=new DataView(b);v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,b.byteLength,true);v.setUint32(12,n,true);v.setUint32(16,0x4e4f534a,true);const a=new Uint8Array(b,20);a.fill(32);a.set(bytes);return b;}
+test('complex rig fits expanded but bounded accessor budget',()=>{assert.equal(inspectGLB(fixture(6750)).animations,70);assert.throws(()=>inspectGLB(fixture(10001)));});

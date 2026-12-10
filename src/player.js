@@ -4,13 +4,15 @@ import {joystickVector,motorVelocity,configurePlayerContacts} from './locomotion
 import {LocomotionBlend} from './locomotion-blend.js';
 import {validatePlayerControls,AbilityClock} from './player-controls.js';
 import {AbilityEffects} from './ability-effects.js';
+import {validateAvatarProfile} from './playtest-profile.js';
+import {ArcadeArena} from './arcade-arena.js';
 import {CLASSIC_HEIGHT,createClassicAvatar,classicPose,animateClassic,disposeClassic} from './classic-avatar.js';
 export function jumpSpeed(g,height=5){return g>0?Math.sqrt(2*g*height):0;}
 export function smoothAngle(from,to,dt){return from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*(1-Math.exp(-dt*14));}
 export function movement(x,z,yaw){const n=Math.max(1,Math.hypot(x,z));return [(x*Math.cos(yaw)+z*Math.sin(yaw))/n,(-x*Math.sin(yaw)+z*Math.cos(yaw))/n];}
 export function grounded(contacts,body){return contacts.some(c=>c.enabled!==false&&((c.bi===body&&c.ni.y<-.55)||(c.bj===body&&c.ni.y>.55)));}
 export class Player{
- constructor(viewport,ui,status,custom=null,{mode='ThirdPerson',spawnAt=null,source=null,name=null,controls={}}={}){
+ constructor(viewport,ui,status,custom=null,{mode='ThirdPerson',spawnAt=null,source=null,name=null,controls={},avatarProfile={}}={}){
  this.v=viewport;this.ui=ui;this.status=status;this.keys=new Set();this.joy=[0,0];this.yaw=0;this.pitch=.38;this.distance=14;this.camDistance=this.distance;this.ray=new T.Raycaster();this.colliders=[...viewport.meshes.values()].filter(m=>m!==source&&viewport.nodes.get(m.userData.id)?.properties.CanCollide!==false);this.first=false;this.mode='ThirdPerson';this.manualClip=null;this.name=name||(custom?'Custom character':'Classic R6');this.sprint=false;this.flyUp=false;this.flyDown=false;this.phase=0;this.jumpBuffer=0;this.coyote=0;this.live=true;this.abort=new AbortController();this.grounded=false;this.clock=0;
  this.oldCamera=viewport.camera.position.clone();this.oldTarget=viewport.orbit.target.clone();this.oldGrid=viewport.grid.visible;this.oldGuide=viewport.guide.visible;this.oldAxes=viewport.axes.visible;viewport.orbit.enabled=false;viewport.grid.visible=false;viewport.guide.visible=false;viewport.axes.visible=false;
  const bounds=new T.Box3(),spawns=[...viewport.meshes.entries()].filter(([id])=>viewport.nodes.get(id)?.className==='SpawnLocation');
@@ -19,8 +21,8 @@ export class Player{
  // Three overlapping spheres approximate an upright capsule and avoid sharp wall corners.
  for(const y of [-1.58,0,1.58])this.body.addShape(new C.Sphere(.89),new C.Vec3(0,y,0));
  this.body.updateMassProperties();configurePlayerContacts(viewport.world,this.body);viewport.world.addBody(this.body);
- this.profile=validatePlayerControls(controls);this.abilityClock=new AbilityClock(this.profile.abilities);this.airJumps=this.profile.airJumps;this.abilityClip=null;this.abilityEffects=new AbilityEffects(viewport.scene);this.abilityButtons=new Map();this.custom=custom;this.blend=custom?new LocomotionBlend(custom.mixer,custom.clips):null;this.avatar=custom?null:createClassicAvatar();this.character=custom?custom.holder:this.avatar.root;if(custom){const size=custom.size,h=CLASSIC_HEIGHT,scale=h/Math.max(.0001,size[1]);this.character.scale.set(...size.map(x=>Math.max(.001,x*scale)));}viewport.scene.add(this.character);
- this.controls();this.buildAbilityHUD();this.animationState='';this.status(this.name+' · Idle');
+ this.avatarProfile=validateAvatarProfile(avatarProfile);this.arena=null;this.pulseLeft=0;this.profile=validatePlayerControls(controls);this.abilityClock=new AbilityClock(this.profile.abilities);this.airJumps=this.profile.airJumps;this.abilityClip=null;this.abilityEffects=new AbilityEffects(viewport.scene);this.abilityButtons=new Map();this.custom=custom;this.blend=custom?new LocomotionBlend(custom.mixer,custom.clips,this.avatarProfile.clips):null;this.avatar=custom?null:createClassicAvatar();this.character=custom?custom.holder:this.avatar.root;if(custom){const size=custom.size,h=CLASSIC_HEIGHT,scale=h/Math.max(.0001,size[1]);this.character.scale.set(...size.map(x=>Math.max(.001,x*scale)));}viewport.scene.add(this.character);
+ if(this.avatarProfile.arena){this.arena=new ArcadeArena(viewport.scene,new T.Vector3(this.spawn.x,this.spawn.y-2.55,this.spawn.z),this.avatarProfile.waveSize,s=>{if(ui.arenaStatus)ui.arenaStatus.textContent=s;});}if(ui.arenaStatus)ui.arenaStatus.hidden=!this.arena;if(ui.arenaPulse){ui.arenaPulse.hidden=!this.arena;this.on(ui.arenaPulse,'click',()=>{if(this.mode==='Free'||this.pulseLeft>0||!this.arena)return;this.pulseLeft=1;this.arena.pulse(this.renderPosition||this.character.position);});}this.controls();this.buildAbilityHUD();this.animationState='';this.status(this.name+' · Idle');
  this.character.rotation.y=Math.PI;
  this.after(0);this.setView(mode);this.updateCamera(0,true);
  }
@@ -74,7 +76,7 @@ export class Player{
  this.clock+=dt;this.phase=(this.phase+dt*speed*(Math.PI*2/9))%(Math.PI*2);
  const pose=classicPose({speed,vertical:b.velocity.y,grounded:this.grounded,phase:this.phase,time:this.clock});
  const active=this.abilityClock.active;if(this.custom){if(active&&this.abilityClip){this.blend.setClip(this.abilityClip);}else if(this.manualClip){this.blend.setClip(this.manualClip);}else if(this.animationState!==pose.state)this.blend.setState(pose.state);this.blend.update(dt,speed);}else animateClassic(this.avatar,pose,dt,dt===0);
- if(this.animationState!==pose.state&&!active){this.animationState=pose.state;this.status(this.name+' · '+(this.manualClip?.name||pose.state));}this.abilityEffects.update(active,p,this.yaw);this.abilityClock.tick(dt);if(active&&!this.abilityClock.active){this.abilityClip=null;this.animationState='';}this.updateAbilityHUD();
+ if(this.animationState!==pose.state&&!active){this.animationState=pose.state;this.status(this.name+' · '+(this.manualClip?.name||pose.state));}this.abilityEffects.update(active,p,this.yaw);this.abilityClock.tick(dt);if(active&&!this.abilityClock.active){this.abilityClip=null;this.animationState='';}this.updateAbilityHUD();if(this.arena&&this.mode!=='Free'){this.pulseLeft=Math.max(0,this.pulseLeft-dt);this.arena.update(dt,p);}if(this.ui.arenaPulse){this.ui.arenaPulse.hidden=!this.arena||this.mode==='Free';this.ui.arenaPulse.disabled=this.pulseLeft>0;this.ui.arenaPulse.textContent=this.pulseLeft>0?'Pulse '+this.pulseLeft.toFixed(1):'Pulse';}
  this.updateCamera(dt);
  }
  updateCamera(dt,snap=false){
@@ -87,5 +89,5 @@ export class Player{
  this.camDistance=snap||distance<this.camDistance?distance:T.MathUtils.lerp(this.camDistance,distance,1-Math.exp(-dt*9));
  cam.position.copy(target).addScaledVector(direction,this.camDistance);cam.lookAt(target);
  }
- dispose(){this.abilityEffects.dispose();this.ui.abilities?.replaceChildren();this.live=false;this.abort.abort();this.v.world?.removeBody(this.body);this.v.scene.remove(this.character);if(this.custom)this.custom.dispose();else disposeClassic(this.avatar);this.v.grid.visible=this.oldGrid;this.v.guide.visible=this.oldGuide;this.v.axes.visible=this.oldAxes;this.v.camera.position.copy(this.oldCamera);this.v.orbit.target.copy(this.oldTarget);this.v.orbit.enabled=true;this.v.orbit.update();this.ui.look.parentElement?.classList.remove('first-person');}
+ dispose(){this.arena?.dispose();if(this.ui.arenaStatus)this.ui.arenaStatus.hidden=true;if(this.ui.arenaPulse)this.ui.arenaPulse.hidden=true;this.abilityEffects.dispose();this.ui.abilities?.replaceChildren();this.live=false;this.abort.abort();this.v.world?.removeBody(this.body);this.v.scene.remove(this.character);if(this.custom)this.custom.dispose();else disposeClassic(this.avatar);this.v.grid.visible=this.oldGrid;this.v.guide.visible=this.oldGuide;this.v.axes.visible=this.oldAxes;this.v.camera.position.copy(this.oldCamera);this.v.orbit.target.copy(this.oldTarget);this.v.orbit.enabled=true;this.v.orbit.update();this.ui.look.parentElement?.classList.remove('first-person');}
 }
