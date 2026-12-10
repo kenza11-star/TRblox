@@ -14,3 +14,6 @@ For a cloud TRblox map, export its Roblox-compatible RBXLX using the existing ex
 
 ## Not implemented yet
 A shared scene model and reverse import, native TRblox branding/package ID, WASM deployment, authenticated MCP bridge between the two engines, and round-trip/real-device acceptance. Native and web editing are separate. Do not expose Rustudio's local MCP server or credentials to the public internet; the existing TRblox MCP stays unchanged. No claim of 100% Roblox Studio API coverage.
+
+## V21 revision handoff
+When the V21 backend is deployed, Projects → Export to Rustudio downloads the selected cloud revision after validating the SHA-256 and showing the compatibility warnings. No automatic opening or overwrite. The button is hidden when the backend does not advertise nativeSync v1. For desktop or environments with shared filesystem access to a running native Rustudio MCP, use scripts/native-bridge.mjs for explicit pull, open, status, output, play and stop. Android sandbox file access is not established; use the manual file picker there. Native MCP is loopback-only and uses its own token, not the cloud token. No remote cloud runtime relay.
