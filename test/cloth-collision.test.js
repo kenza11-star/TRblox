@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {clothBake} from '../src/studio-pro.js';import {baseMesh} from '../src/clay-studio.js';
+test('cloth obstacle keeps free vertices outside sphere and validates bounds',()=>{const g=baseMesh('Grid plane',8),r=clothBake(g,{steps:45,gravity:1,sphereRadius:.25,wind:.2});for(let i=0;i<r.Vertices.length;i+=3){const [x,y,z]=r.Vertices.slice(i,i+3);assert.ok(Math.hypot(x,y+.15,z)>=.24999);}assert.throws(()=>clothBake(g,{sphereRadius:.5}));assert.throws(()=>clothBake(g,{wind:9}));});

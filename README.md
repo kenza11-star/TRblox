@@ -92,3 +92,51 @@ Character / Rig adds 17-bone approximate A/T-pose humanoid auto skinning with fo
 
 ## V8.1 Code Studio
 Script > Three.js Code (or Code Studio bottom tab). Save named project StudioCode sources; MCP catalog/list/create/update tools. User-reviewed JS function body gets THREE, root, animations, log. DNA sample creates real meshes plus a spin clip. Build-generated standalone worker runs inside an opaque-origin iframe with restrictive CSP and no credential/API bridge, 15-second timeout, manual Run/Stop. Production build required. GLB/glTF output validated before preview/export; insert full local GLB or static editable mesh, then other formats via Import/Export. Arbitrary runtime shaders, postprocessing and code do not survive GLB. Source updates never auto-run; local drafts and saved project sources preserved. Browser sandbox/WebGL behavior requires deployed runtime verification.
+
+
+## V9 advanced studio (initial increment)
+Advanced panel adds connected seeded dungeons, Orbit/Dolly/Reveal camera paths, static scene lighting presets, editable inventory/lobby/quest GUI layouts, non-destructive physics fragment copies, and live renderer counters. Uses existing scene classes and mutation API. Native GUI behavior, dynamic destruction, weather simulation, neural modeling and graph editors are not included in this increment. Camera sequences are browser preview only. Renderer counters are not RAM measurements.
+
+### V9.0-dev.2 Geometry Nodes
+Mesh Workflow now has an actual bounded branched graph with source, transform, join, primitive and existing modifier nodes. Choose input connections and output, preview projected wireframe and bake to selected mesh after revision checks. JSON can be copied/imported; graph itself is not persisted to cloud, and no new MCP endpoint is added. Linear workflow is preserved.
+
+### V9.0-dev.3 Texture Paint
+UV / Surface adds a separate WebGL texture painting modal for an editable mesh. Paint on the 3D surface or 512×512 UV canvas, adjust brush size/color/opacity, undo eight strokes, clear, export PNG and save a separate textured static GLB locally. Projection overlaps and seams remain; no custom atlas, texture-layer blending, native Roblox texture upload or imported rig preservation. Original scene untouched. Browser painting/export needs runtime acceptance.
+
+### V9.0-dev.4 NPC patrol, snapshots and sculpt history
+Advanced > NPC Designer creates a block NPC, editable closed patrol timeline and disabled-by-default server Luau for rectangular model movement and proximity dialogue. No navmesh, obstacle avoidance, animated humanoid walking or dialogue tree. Native Roblox behavior needs in-engine testing. Versions now supports named snapshots, Sculpt adds redo, graph validates disconnected nodes, and texture export snapshots the canvas before encoding.
+
+### V9.0-dev.5 Animation state preview and cloth obstacle
+Character editor adds mapped Idle/Walk/Run/Jump state controls with adjustable crossfade using real imported clips; preview only, not a native saved state-machine script. Cloth bake supports bounded wind and optional normalized sphere collision (no self-collision or live dynamics). Existing workflows are preserved.
+
+### V9.0-dev.6 GUI drag and multi-view references
+Advanced > Game UI > Drag layout moves visible native GUI instances and saves reviewed positions atomically with revision protection. AI 3D > Multi-view references creates a local Front/Side/Back contact sheet for manual sharing with the AI. No neural reconstruction, reference upload endpoint, or automatic visual interpretation. Browser interaction needs runtime testing.
+
+### V9.0-dev.7 stability
+Avoids full scene synchronization for UI-only renders, bounds concurrent GLB loading to two, ignores stale asset/session responses, releases decoded image bitmaps, clears deleted timeline selection before restoring the scene, guards V9 dialogs against stale revisions and serializes snapshot saves. Authentication requirements remain unchanged.
+
+### V9.0-dev.8 session and browser checks
+Session requests are generation-scoped; old 401s cannot lock a newer session. Logout and snapshot restore serialize mutations, stale character loads are rejected, and viewport material settings are reapplied only when relevant part properties change or a restore requires it. Browser smoke tests run the production bundle in Chromium with a mocked project API, no real credentials or Roblox calls.
+
+### V9.0-dev.9 interaction fixes
+Pin CI to Ubuntu 24.04 for the Playwright version in use. Advanced and AI 3D follow selection; open panels refresh on project changes. Stale Advanced actions and Luau source overwrites are rejected, failed transforms restore the authoring scene, and errors are shown inside dialogs instead of only in the status bar.
+
+### V9.0-dev.10 mobile and render fixes
+Mobile dock bounds follow the measured bottom-panel height, keeping tool tabs clickable. Late upstream 401 responses no longer overwrite login cookies; explicit logout still clears them. Rendering pauses behind authentication and in hidden tabs. Static beams avoid redundant position-buffer uploads; LOD preserves intentionally hidden meshes such as the custom player source proxy. The browser smoke test keeps its original mobile interaction, without forced clicks.
+
+## V10 natural world
+Advanced > Generate natural world creates a continuous editable terrain mesh, curved vegetation, rocks and PBR surfaces. Legacy block generation remains separate. The new terrain is not native Roblox voxel terrain. Matching native Roblox export requires mesh assets.
+
+### V10.0-dev.2 physical rendering and playtest
+Procedural materials synthesize separate seamless 256px albedo, height and roughness maps; real Poly Haven maps remain supported. New scenes and regular lighting presets default to zero fog (explicit Fog remains available). ACES tone mapping, higher primitive tessellation, tracked soft-shadow area, and optional bulk PBR upgrade. Terrain uses exact static triangle collision for the sphere-based player; Cannon Trimesh does not handle all dynamic box contacts. Custom GLB player uses weighted crossfades and render-position interpolation. Explicit scene particles fade at lifetime boundaries. Human-only project deletion UI requires updated backend; no MCP deletion tool. Published project history is protected. No Unreal/Genshin-equivalent renderer or measured device benchmark claimed.
+
+## V11 environment authoring
+Modular editable tree, grass, fern, flowers, rock, log, ruin, and building recipes; detailed Forest, River, City, Ruins and Meadow scene generators. MCP exposes environment_catalog, create_environment_asset, generate_environment. Bounded procedural geometry, no automatic fog, no external asset downloads, no photogrammetry or Unreal equivalence. Native export requires actual mesh asset IDs.
+
+### V11 dev.2
+Detailed world generation is default for supported forest/city sizes; explicit Blocks remains available. Foliage has double-sided surfaces with subtle shader wind, water has animated normal ripples in browser preview. These effects are not baked into native Roblox exports. No automatic smoke or fog.
+
+## V12 Poly Haven
+Advanced > Poly Haven library browses textures, HDRIs and models through the live catalog. Remote PBR maps retain existing 1K/2K channel pipeline; HDRI uses PMREM image-based lighting and optional background; models load only allowlisted glTF dependencies (40 MB total) on demand, preserve their original PBR materials, and persist source references. No bulk downloads. Powered by Poly Haven · CC0. Provider CORS/network and preview budgets can prevent downloads; original source page remains accessible. Native Roblox export and GLB conversion for provider-referenced models are not automatic.
+
+StudioEnvironment.AmbientOcclusion enables optional SSAO contact shading in Balanced or High quality; AORadius adjusts its screen-space sampling radius. Low quality disables postprocessing. Existing foliage, river, PBR, shadow, bloom and explicit particle effects remain available. These are renderer features, not assets supplied by Poly Haven.

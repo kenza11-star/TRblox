@@ -5,8 +5,8 @@ const rad=Math.PI/180;
 export class TimelinePreview{
  constructor(v){this.v=v;this.actors=new Map();this.seq=null;this.time=0;this.running=false;this.active=false;this.cameraBackup=null;this.onTime=null;}
  sync(nodes){const ids=new Set([...nodes.values()].filter(n=>n.className==='StudioActor').map(n=>n.id));for(const [id,a] of this.actors)if(!ids.has(id)){this.v.scene.remove(a.root);disposeClassic(a);this.actors.delete(id);}for(const id of ids){const n=nodes.get(id);let a=this.actors.get(id);if(!a){a=createClassicAvatar();this.actors.set(id,a);this.v.scene.add(a.root);}a.root.position.fromArray(n.properties.Position||[0,0,0]);a.root.rotation.set(...(n.properties.Orientation||[0,0,0]).map(x=>x*rad),'YXZ');for(const j of [a.head,a.torso,...a.limbs.flatMap(l=>[l.arm,l.leg])])j.rotation.set(0,0,0);}
- if(this.seq){const next=nodes.get(this.seq.id);if(!next){this.stop();this.seq=null;}else{this.seq=next;this.time=Math.min(this.time,next.properties.Duration);if(this.active)this.apply();}}}
- select(n){if(this.seq?.id===n?.id)return;this.stop();this.seq=n||null;this.time=0;this.onTime?.(0,false);}
+ if(this.seq){const next=nodes.get(this.seq.id);if(!next){this.seq=null;this.stop();}else{this.seq=next;this.time=Math.min(this.time,next.properties.Duration);if(this.active)this.apply();}}}
+ select(n){if(this.seq?.id===n?.id)return;this.seq=null;this.stop();this.seq=n||null;this.time=0;this.onTime?.(0,false);}
  start(){if(!this.seq||this.v.playing||this.v.dragging)return;if(!this.active)this.begin();if(this.time>=this.seq.properties.Duration)this.time=0;this.running=true;this.apply();}
  begin(){const v=this.v;this.active=true;this.cameraBackup={position:v.camera.position.clone(),target:v.orbit.target.clone(),fov:v.camera.fov};v.gizmo.detach();v.orbit.enabled=false;if(v.outline)v.outline.visible=false;}
  seek(t){if(!this.seq||this.v.playing||this.v.dragging)return;if(!this.active)this.begin();this.time=Math.max(0,Math.min(t,this.seq.properties.Duration));this.apply();this.onTime?.(this.time,this.running);}

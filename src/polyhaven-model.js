@@ -1,0 +1,6 @@
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {providerRequest} from './remote-materials.js';
+import {downloadProviderFile} from './polyhaven-download.js';
+const LIMIT=40000000;
+export async function loadPolyHavenModel(id,resolution){const m=await providerRequest({action:'model',id,resolution},AbortSignal.timeout(20000));const entries=Object.entries(m.dependencies||{});if(entries.length>64||[m.main,...entries.map(x=>x[1])].reduce((s,f)=>s+f.size,0)>LIMIT)throw Error('Model exceeds preview budget');const urls=new Map();try{const main=await downloadProviderFile(m.main,'models',LIMIT);for(const [name,file] of entries){const blob=await downloadProviderFile(file,'models',LIMIT);urls.set(name,URL.createObjectURL(blob));}const manager=new T.LoadingManager();manager.setURLModifier(raw=>{if(raw.startsWith('data:')||raw.startsWith('blob:'))return raw;let key;try{key=decodeURIComponent(raw).replace(/^\.\//,'');}catch{throw Error('Invalid model resource');}const url=urls.get(raw)||urls.get(key);if(url)return url;throw Error('Unlisted model dependency');});return await new GLTFLoader(manager).parseAsync(await main.arrayBuffer(),'');}finally{for(const url of urls.values())URL.revokeObjectURL(url);}}

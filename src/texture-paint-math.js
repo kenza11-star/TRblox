@@ -1,0 +1,3 @@
+// Canvas-space conversion for Three.js UVs (bottom-left origin).
+export function uvPixel(u,v,resolution){if(!Number.isFinite(u)||!Number.isFinite(v)||!Number.isInteger(resolution)||resolution<2||resolution>2048)throw Error('Invalid UV');const clamp=x=>Math.max(0,Math.min(1,x));return [clamp(u)*(resolution-1),(1-clamp(v))*(resolution-1)];}
+export function strokeSamples(from,to,radius){if(!Number.isFinite(radius)||radius<1||radius>128||![from,to].every(a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite)))throw Error('Invalid brush stroke');const distance=Math.hypot(to[0]-from[0],to[1]-from[1]);const n=Math.max(1,Math.min(256,Math.ceil(distance/Math.max(1,radius*.35))));return Array.from({length:n},(_,i)=>from.map((v,j)=>v+(to[j]-v)*(i+1)/n));}

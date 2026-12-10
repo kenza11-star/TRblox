@@ -1,3 +1,10 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {validToken,cookieToken,sessionCookie,sameOrigin} from '../api/session.js';import {preferredProject,rememberProject} from '../src/persistence.js';
+import test from 'node:test';import assert from 'node:assert/strict';import handler,{validToken,cookieToken,sessionCookie,sameOrigin} from '../api/session.js';import {preferredProject,rememberProject} from '../src/persistence.js';
 test('session cookie is host-only secure HttpOnly and roundtrips valid token',()=>{const token='a'.repeat(40),cookie=sessionCookie(token);assert.match(cookie,/HttpOnly; Secure; SameSite=Strict/);assert.match(cookie,/Path=\//);assert.equal(cookieToken({cookie:cookie.split(';')[0]}),token);assert.equal(cookieToken({cookie:cookie.split(';')[0]+'; '+cookie.split(';')[0]}),'');assert.equal(validToken('x\r\n'.repeat(15)),false);assert.match(sessionCookie(),/Max-Age=0/);});
 test('strict origin gate and persisted project preference',()=>{assert.ok(sameOrigin({host:'t-rblox.vercel.app',origin:'https://t-rblox.vercel.app','sec-fetch-site':'same-origin'}));assert.ok(!sameOrigin({host:'t-rblox.vercel.app',origin:'https://evil.test'}));const m=new Map(),storage={setItem:(k,v)=>m.set(k,v),getItem:k=>m.get(k)};const rows=[{id:'a'},{id:'b'}];rememberProject('b',storage);assert.equal(preferredProject(rows,storage).id,'b');assert.equal(preferredProject([{id:'a'}],storage).id,'a');});
+
+test('an upstream 401 never clears a newer session cookie; explicit logout still does',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({ok:false}),{status:401}));
+ const headers={host:'t-rblox.vercel.app',origin:'https://t-rblox.vercel.app','content-type':'application/json',cookie:sessionCookie('a'.repeat(40)).split(';')[0]},response=()=>({headers:new Map(),setHeader(k,v){this.headers.set(k,v);},end(data){this.data=JSON.parse(data);}});
+ const denied=response();await handler({method:'POST',headers,body:{op:'call',action:'capabilities'}},denied);assert.equal(denied.statusCode,401);assert.equal(denied.headers.has('Set-Cookie'),false);
+ const loggedOut=response();await handler({method:'POST',headers,body:{op:'logout'}},loggedOut);assert.equal(loggedOut.statusCode,200);assert.match(loggedOut.headers.get('Set-Cookie'),/Max-Age=0/);
+});

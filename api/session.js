@@ -17,7 +17,8 @@ export default async function handler(req,res){
  if(typeof action!=='string'||!args||typeof args!=='object'||Array.isArray(args))return error(res,400,'Invalid Studio request');
  const r=await fetch(UPSTREAM,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,args}),redirect:'error',signal:AbortSignal.timeout(28000)});
  const data=await r.json().catch(()=>null);
- if(r.status===401){res.setHeader('Set-Cookie',sessionCookie());return error(res,401,'Studio login invalid or expired');}
+ // A delayed 401 from an old token must not overwrite a newer successful login cookie.
+ if(r.status===401)return error(res,401,'Studio login invalid or expired');
  if(!data||typeof data!=='object')return error(res,502,'Studio backend returned an invalid response');
  if(op==='login'&&r.ok&&data.ok===true){res.setHeader('Set-Cookie',sessionCookie(token));}
  return send(res,r.status,data);
