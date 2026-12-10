@@ -3,6 +3,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {HDRILibrary} from './hdri-library.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {visualSettings,materialValues} from './visual-settings.js';
 import {ENV_EXT,extDefaults} from './visual-contract.js';
@@ -10,11 +11,11 @@ import {PBRLibrary} from './pbr.js';
 import {SceneEmitters} from './scene-emitters.js';
 const LIGHTS=new Set(['PointLight','SpotLight','SurfaceLight']);
 export class StudioVisuals{
- constructor(v){this.v=v;this.lights=new Map();this.settings=visualSettings();this.size=new T.Vector2();this.clock=0;this.particles=null;this.pbr=new PBRLibrary();this.emitters=new SceneEmitters(v);this.apply(this.settings);}
+ constructor(v){this.v=v;this.lights=new Map();this.settings=visualSettings();this.size=new T.Vector2();this.clock=0;this.particles=null;this.pbr=new PBRLibrary();this.hdri=new HDRILibrary(v.renderer,v.scene);this.emitters=new SceneEmitters(v);this.apply(this.settings);}
  material(m,p){const val=materialValues(p);m.metalness=val.metalness;m.roughness=val.roughness;m.emissive.copy(m.color);m.emissiveIntensity=val.emissiveIntensity;this.pbr.apply(m,p,m.map);}
  apply(input){
  this.localSettings=visualSettings(input);const env=this.sceneEnv;const hex=c=>'#'+c.map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');const s=this.settings=visualSettings(env?{...this.localSettings,sky:hex(env.SkyColor),sun:env.SunIntensity,ambient:env.AmbientIntensity,exposure:env.Exposure,fog:env.FogDensity,shadows:env.Shadows,bloom:env.Bloom}:this.localSettings),v=this.v,r=v.renderer;
- v.scene.background.set(s.sky);v.scene.fog.color.set(s.sky);v.scene.fog.density=s.fog;
+ if(!v.scene.background?.isColor)v.scene.background=new T.Color();v.scene.background.set(s.sky);v.scene.fog.color.set(s.sky);v.scene.fog.density=s.fog;
  v.sun.intensity=s.sun;v.hemi.intensity=s.ambient;v.sun.color.set(s.preset==='Sunset'?0xffbb83:s.preset==='Night'?0x98b8ff:0xfff4e6);
  if(env){v.sun.color.setRGB(...env.SunColor,T.SRGBColorSpace);const az=T.MathUtils.degToRad(env.SunAzimuth),el=T.MathUtils.degToRad(env.SunElevation);v.sun.position.set(Math.cos(el)*Math.sin(az)*65,Math.sin(el)*65,Math.cos(el)*Math.cos(az)*65);}else v.sun.position.set(32,55,24);v.sun.userData.directionOffset=v.sun.position.clone();v.scene.add(v.sun.target);
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=s.exposure;
@@ -26,6 +27,7 @@ export class StudioVisuals{
   if(!this.env){const pm=new T.PMREMGenerator(r),room=new RoomEnvironment();this.env=pm.fromScene(room,.04);room.dispose();pm.dispose();}
   v.scene.environment=this.env.texture;
  }else v.scene.environment=null;
+ this.hdri.apply(env,v.scene.environment,s.sky);
  if(s.bloom&&s.quality!=='Low'){
   if(!this.composer){this.composer=new EffectComposer(r);this.composer.addPass(new RenderPass(v.scene,v.camera));this.bloom=new UnrealBloomPass(new T.Vector2(1,1),.65,.35,1);this.composer.addPass(this.bloom);this.composer.addPass(new OutputPass());}
   this.bloom.strength=env?.BloomStrength??.65;this.bloom.threshold=env?.BloomThreshold??1;this.composer.setPixelRatio(Math.min(1,ratio));this.resize(Math.max(1,v.host.clientWidth),Math.max(1,v.host.clientHeight));

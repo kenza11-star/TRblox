@@ -1,6 +1,6 @@
 export const VISUAL_DEFAULTS=Object.freeze({preset:'Studio',quality:'Balanced',exposure:1,sun:2,ambient:1.85,fog:0,sky:'#c3cbd6',shadows:true,bloom:false,particle:'None',particleTarget:null});
 export const PRESETS=Object.freeze({
- Studio:{sky:'#c3cbd6',sun:2,ambient:1.85,fog:.0045,exposure:1,bloom:false},
+ Studio:{sky:'#c3cbd6',sun:2,ambient:1.85,fog:0,exposure:1,bloom:false},
  Daylight:{sky:'#a9cfee',sun:3,ambient:1.4,fog:0,exposure:1.05,bloom:false},
  Sunset:{sky:'#dab293',sun:2.6,ambient:1.15,fog:0,exposure:1,bloom:true},
  Night:{sky:'#172738',sun:.25,ambient:.38,fog:0,exposure:1.35,bloom:true},

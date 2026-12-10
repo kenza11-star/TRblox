@@ -135,3 +135,6 @@ Modular editable tree, grass, fern, flowers, rock, log, ruin, and building recip
 
 ### V11 dev.2
 Detailed world generation is default for supported forest/city sizes; explicit Blocks remains available. Foliage has double-sided surfaces with subtle shader wind, water has animated normal ripples in browser preview. These effects are not baked into native Roblox exports. No automatic smoke or fog.
+
+## V12 Poly Haven
+Advanced > Poly Haven library browses textures, HDRIs and models through the live catalog. Remote PBR maps retain existing 1K/2K channel pipeline; HDRI uses PMREM image-based lighting and optional background; models load only allowlisted glTF dependencies (40 MB total) on demand, preserve their original PBR materials, and persist source references. No bulk downloads. Powered by Poly Haven · CC0. Provider CORS/network and preview budgets can prevent downloads; original source page remains accessible. Native Roblox export and GLB conversion for provider-referenced models are not automatic.
