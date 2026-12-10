@@ -138,3 +138,5 @@ Detailed world generation is default for supported forest/city sizes; explicit B
 
 ## V12 Poly Haven
 Advanced > Poly Haven library browses textures, HDRIs and models through the live catalog. Remote PBR maps retain existing 1K/2K channel pipeline; HDRI uses PMREM image-based lighting and optional background; models load only allowlisted glTF dependencies (40 MB total) on demand, preserve their original PBR materials, and persist source references. No bulk downloads. Powered by Poly Haven · CC0. Provider CORS/network and preview budgets can prevent downloads; original source page remains accessible. Native Roblox export and GLB conversion for provider-referenced models are not automatic.
+
+StudioEnvironment.AmbientOcclusion enables optional SSAO contact shading in Balanced or High quality; AORadius adjusts its screen-space sampling radius. Low quality disables postprocessing. Existing foliage, river, PBR, shadow, bloom and explicit particle effects remain available. These are renderer features, not assets supplied by Poly Haven.

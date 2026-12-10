@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {SSAOPass} from 'three/addons/postprocessing/SSAOPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {HDRILibrary} from './hdri-library.js';
@@ -28,10 +29,13 @@ export class StudioVisuals{
   v.scene.environment=this.env.texture;
  }else v.scene.environment=null;
  this.hdri.apply(env,v.scene.environment,s.sky);
- if(s.bloom&&s.quality!=='Low'){
+ const useAO=env?.AmbientOcclusion===true&&s.quality!=='Low',useBloom=s.bloom&&s.quality!=='Low';this.postActive=useAO||useBloom;
+ if(this.postActive){
   if(!this.composer){this.composer=new EffectComposer(r);this.composer.addPass(new RenderPass(v.scene,v.camera));this.bloom=new UnrealBloomPass(new T.Vector2(1,1),.65,.35,1);this.composer.addPass(this.bloom);this.composer.addPass(new OutputPass());}
-  this.bloom.strength=env?.BloomStrength??.65;this.bloom.threshold=env?.BloomThreshold??1;this.composer.setPixelRatio(Math.min(1,ratio));this.resize(Math.max(1,v.host.clientWidth),Math.max(1,v.host.clientHeight));
- }
+  if(useAO&&!this.ssao){this.ssao=new SSAOPass(v.scene,v.camera,1,1,16);this.ssao.minDistance=.002;this.ssao.maxDistance=.12;this.composer.insertPass(this.ssao,1);}
+  if(this.ssao){this.ssao.enabled=useAO;this.ssao.kernelRadius=env?.AORadius??6;}
+  this.bloom.enabled=useBloom;this.bloom.strength=env?.BloomStrength??.65;this.bloom.threshold=env?.BloomThreshold??1;this.composer.setPixelRatio(Math.min(1,ratio));this.resize(Math.max(1,v.host.clientWidth),Math.max(1,v.host.clientHeight));
+ }else if(this.composer){for(const pass of this.composer.passes)pass.dispose?.();this.composer.dispose();this.composer=this.bloom=this.ssao=null;}
  this.syncParticles();this.syncLights(v.nodes);this.emitters.sync(v.nodes,s.quality);
  }
  syncScene(nodes){const env=[...nodes.values()].find(n=>n.className==='StudioEnvironment');const next=env?{...extDefaults(ENV_EXT),...env.properties}:null;const has=[...nodes.values()].some(n=>n.properties?.PBREnabled===true);const signature=JSON.stringify([next,has]);if(signature!==this.sceneSignature){this.sceneSignature=signature;this.sceneEnv=next;this.hasPBR=has;this.apply(this.localSettings);}else{this.syncLights(nodes);this.emitters.sync(nodes,this.settings.quality);}}
@@ -69,5 +73,5 @@ export class StudioVisuals{
  const arr=p.points.geometry.attributes.position.array;
  for(let i=0;i<p.seed.length;i++){const {a,r,t}=p.seed[i],age=(t+this.clock*(p.kind==='Sparks'?.8:p.kind==='Mist'?.13:.22))%1,angle=a+this.clock*.35,spread=p.kind==='Mist'?4:2;const radius=spread*r*(.5+age);arr[i*3]=Math.cos(angle)*radius;arr[i*3+1]=mesh.scale.y*.5+(p.kind==='Sparks'?7*age*(1-age):p.kind==='Mist'?age*3:1+Math.sin(angle+t)*1.5);arr[i*3+2]=Math.sin(angle)*radius;}p.points.geometry.attributes.position.needsUpdate=true;
  }
- render(dt){const v=this.v,focus=v.player?.character?.position??v.orbit.target;if(v.sun.castShadow){const offset=v.sun.userData.directionOffset??=v.sun.position.clone();const x=Math.round(focus.x/4)*4,z=Math.round(focus.z/4)*4,y=Math.round(focus.y/4)*4;v.sun.target.position.set(x,y,z);v.sun.position.copy(v.sun.target.position).add(offset);v.sun.target.updateMatrixWorld();}this.updateLights();this.updateParticles(dt);this.emitters.frame(dt);if(this.settings.bloom&&this.settings.quality!=='Low'&&this.composer)this.composer.render(dt);else this.v.renderer.render(this.v.scene,this.v.camera);}
+ render(dt){const v=this.v,focus=v.player?.character?.position??v.orbit.target;if(v.sun.castShadow){const offset=v.sun.userData.directionOffset??=v.sun.position.clone();const x=Math.round(focus.x/4)*4,z=Math.round(focus.z/4)*4,y=Math.round(focus.y/4)*4;v.sun.target.position.set(x,y,z);v.sun.position.copy(v.sun.target.position).add(offset);v.sun.target.updateMatrixWorld();}this.updateLights();this.updateParticles(dt);this.emitters.frame(dt);if(this.postActive&&this.composer)this.composer.render(dt);else this.v.renderer.render(this.v.scene,this.v.camera);}
 }
