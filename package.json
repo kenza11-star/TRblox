@@ -1,6 +1,6 @@
 {
   "name": "trblox",
-  "version": "11.0.0-dev.2",
+  "version": "12.0.0-dev.1",
   "private": true,
   "type": "module",
   "scripts": {

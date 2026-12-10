@@ -1,14 +1,16 @@
-import {searchMaterials,materialManifest,validAsset,safeURL} from '../server/polyhaven.js';
+import {searchMaterials,materialManifest,validAsset,safeURL,searchAssets,hdriManifest,modelManifest} from '../server/polyhaven.js';
 const MAX=3_500_000,roles=new Set(['color','normal','roughness','metalness','ao','height']);
 function json(res,status,value){res.status(status).setHeader('Content-Type','application/json');res.end(JSON.stringify(value));}
 export default async function handler(req,res){
  res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='GET'){res.setHeader('Allow','GET');return json(res,405,{error:'Method not allowed'});}
- const {action='search',id,resolution='1k',role,q='',offset='0'}=req.query;
- if(typeof action!=='string'||!['search','manifest','texture'].includes(action))return json(res,400,{error:'Invalid action'});
+ const {action='search',id,resolution='1k',role,q='',offset='0',type='all'}=req.query;
+ if(typeof action!=='string'||!['search','manifest','texture','catalog','hdri','model'].includes(action))return json(res,400,{error:'Invalid action'});
  try{
+ if(action==='catalog'){if(typeof q!=='string'||q.length>120||typeof offset!=='string'||!/^\d{1,5}$/.test(offset)||Number(offset)>10000||!['all','textures','models','hdris'].includes(type))return json(res,400,{error:'Invalid catalog query'});const data=await searchAssets(type,q,Number(offset),24);res.setHeader('Cache-Control','public, s-maxage=300, stale-while-revalidate=600');return json(res,200,data);}
  if(action==='search'){if(typeof q!=='string'||q.length>120||typeof offset!=='string'||!/^\d{1,5}$/.test(offset)||Number(offset)>10000)return json(res,400,{error:'Invalid search'});const data=await searchMaterials(q,Number(offset),24);res.setHeader('Cache-Control','public, s-maxage=300, stale-while-revalidate=600');return json(res,200,data);}
  if(!validAsset(id)||!['1k','2k'].includes(resolution))return json(res,400,{error:'Invalid asset or resolution'});
+ if(action==='hdri'||action==='model'){const m=action==='hdri'?await hdriManifest(id,resolution):await modelManifest(id,resolution);res.setHeader('Cache-Control','public, s-maxage=900');return json(res,200,m);}
  if(action==='texture'&&!roles.has(role))return json(res,400,{error:'Invalid map'});
  const m=await materialManifest(id,resolution);
  if(action==='manifest'){res.setHeader('Cache-Control','public, s-maxage=900');return json(res,200,{id,res:resolution,provider:m.provider,license:m.license,maps:Object.fromEntries(Object.entries(m.maps).map(([k,v])=>[k,{size:v.size,url:'/api/materials?'+new URLSearchParams({action:'texture',id,resolution,role:k})}]))});}
