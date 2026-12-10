@@ -13,7 +13,7 @@ export function surfaceSample(kind,u,v){
  case 'Marble':{const vein=Math.pow(Math.abs(Math.sin(2*Math.PI*(u*2+v*2+a*.9+b*.25))),15);h=.65+.08*c;l=.97-.42*vein;r=.22+.2*n;break;}
  case 'Fabric':h=.5+.18*Math.sin(u*2*Math.PI*64)*Math.sin(v*2*Math.PI*64)+.15*d;l=.83+.16*h;r=.88+.11*c;break;
  case 'Brick':{const row=Math.floor(v*8),x=fract(u*4+(row%2)*.5),y=fract(v*8),edge=Math.min(x,1-x,y,1-y),mortar=soft(clamp(edge/.07));h=.18+.65*mortar+.08*c;l=.48+.43*mortar+.09*n;r=.8+.16*n;break;}
- case 'Tiles':{const x=fract(u*4),y=fract(v*4),edge=Math.min(x,1-x,y,1-y),m=soft(clamp(edge/.025));h=.15+.78*m;l=.45+.51*m;r=.25+.53*(1-m);break;}
+ case 'Tiles':{const x=fract(u*4),y=fract(v*4),edge=Math.min(x,1-x,y,1-y),m=soft(clamp(edge/.025));h=.15+.74*m+.04*c;l=.45+.49*m+.02*c;r=.25+.53*(1-m)+.025*b;break;}
  case 'Water':h=.5+.21*Math.sin(2*Math.PI*(u*4+.22*Math.sin(v*2*Math.PI*3)))+.15*Math.cos(2*Math.PI*(v*5+u*2));l=.89+.1*h;r=.12+.18*n;break;
  default:h=.5*n+.25*c+.25*d;l=.67+.29*n+.04*d;r=.78+.19*n;
  }
