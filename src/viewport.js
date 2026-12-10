@@ -74,8 +74,8 @@ export class Viewport{
   this.physicsAccumulator=0;this.playing=true;this.gizmo.detach();if(this.outline)this.outline.visible=false;
  }
  stopPhysics(project){this.playing=false;this.bodies=[];this.world=null;this.sync(project);}
- frame(t){if(this.suspended||document.hidden){this.last=t;this.fpsAt=t;this.frames=0;return;}const dt=Math.min(.05,Math.max(0,(t-this.last)/1000));this.last=t;
+ frame(t){if(this.suspended||document.hidden){this.last=t;this.fpsAt=t;this.frames=0;this.visuals.resolution.resetSamples();return;}const dt=Math.min(.05,Math.max(0,(t-this.last)/1000));this.last=t;
   if(this.playing&&this.world){this.physicsAccumulator=Math.min(5/60,(this.physicsAccumulator||0)+dt);while(this.physicsAccumulator>=1/60-1e-9){this.player?.before(1/60);this.world.step(1/60);this.player?.updateGrounded();this.physicsAccumulator=Math.max(0,this.physicsAccumulator-1/60);}for(const {body,m} of this.bodies){m.position.set(body.position.x,body.position.y,body.position.z);m.quaternion.set(body.quaternion.x,body.quaternion.y,body.quaternion.z,body.quaternion.w);}}
-  if(this.player)this.player.after(dt);else if(!this.timeline.active)this.orbit.update();this.timeline.frame(dt);this.advanced.frame(dt);this.assets.frame(dt);this.meshOverlay.frame(t);if(this.outline?.visible)this.outline.update();this.visuals.render(dt);this.frames++;if(t-this.fpsAt>1000){this.cb.stats?.(Math.round(this.frames*1000/(t-this.fpsAt)),this.meshes.size);this.frames=0;this.fpsAt=t;}
+  if(this.player)this.player.after(dt);else if(!this.timeline.active)this.orbit.update();this.timeline.frame(dt);this.advanced.frame(dt);this.assets.frame(dt);this.meshOverlay.frame(t);if(this.outline?.visible)this.outline.update();this.visuals.render(dt);this.frames++;if(t-this.fpsAt>1000){const fps=Math.round(this.frames*1000/(t-this.fpsAt));this.visuals.sampleFrameRate(fps);this.cb.stats?.(fps,this.meshes.size);this.frames=0;this.fpsAt=t;}
  }
 }

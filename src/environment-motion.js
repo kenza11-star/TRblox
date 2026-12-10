@@ -1,13 +1,15 @@
 // Bounded visual wind and water motion, no particle or fog generation.
 import * as T from 'three';
-export function applyEnvironmentMotion(material,kind,clock){
- const type=kind==='foliage'?'foliage':kind==='water-surface'?'water':'none';
+import {configureTerrainShader} from './terrain-material.js';
+export function applyEnvironmentMotion(material,kind,clock,terrainMaps=null){
+ const type=kind==='foliage'?'foliage':kind==='water-surface'?'water':kind==='terrain-grid'&&terrainMaps?'terrain':'none';
  if(material.userData.environmentMotion===type)return;
  material.userData.environmentMotion=type;
  material.side=type==='foliage'?T.DoubleSide:T.FrontSide;
- material.customProgramCacheKey=()=> 'environment-motion-v1:'+type;
+ material.customProgramCacheKey=()=> 'environment-motion-v2:'+type;
  material.onBeforeCompile=shader=>{
   if(type==='none')return;
+  if(type==='terrain'){configureTerrainShader(shader,terrainMaps);return;}
   shader.uniforms.envClock=clock;
   if(type==='foliage'){
    shader.vertexShader='uniform float envClock;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat envBend = pow(clamp(position.y+0.5,0.0,1.0),2.0);\nvec3 envP = (modelMatrix * vec4(position,1.0)).xyz;\ntransformed.x += 0.0035 * envBend * sin(envClock*1.6+envP.x*0.27+envP.z*0.17);\ntransformed.z += 0.0025 * envBend * cos(envClock*1.15+envP.z*0.21);');
