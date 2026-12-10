@@ -132,3 +132,6 @@ Procedural materials synthesize separate seamless 256px albedo, height and rough
 
 ## V11 environment authoring
 Modular editable tree, grass, fern, flowers, rock, log, ruin, and building recipes; detailed Forest, River, City, Ruins and Meadow scene generators. MCP exposes environment_catalog, create_environment_asset, generate_environment. Bounded procedural geometry, no automatic fog, no external asset downloads, no photogrammetry or Unreal equivalence. Native export requires actual mesh asset IDs.
+
+### V11 dev.2
+Detailed world generation is default for supported forest/city sizes; explicit Blocks remains available. Foliage has double-sided surfaces with subtle shader wind, water has animated normal ripples in browser preview. These effects are not baked into native Roblox exports. No automatic smoke or fog.
