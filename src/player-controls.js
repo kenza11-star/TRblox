@@ -11,11 +11,11 @@ export function validatePlayerControls(raw={}){
  const c={...DEFAULT_CONTROLS,...raw};
  for(const k of ['jump','sprint'])if(typeof c[k]!=='boolean')throw Error('Invalid '+k);
  number(c.walkSpeed,2,30,'walkSpeed');number(c.runSpeed,c.walkSpeed,40,'runSpeed');number(c.jumpHeight,1,14,'jumpHeight');number(c.airJumps,0,2,'airJumps');if(!Number.isInteger(c.airJumps))throw Error('Invalid airJumps');
- if(!Array.isArray(c.abilities)||c.abilities.length>4)throw Error('Maximum four abilities');
+ if(!Array.isArray(c.abilities)||c.abilities.length>8)throw Error('Maximum eight abilities');
  const seen=new Set();
  c.abilities=c.abilities.map((a,i)=>{object(a,'ability');fields(a,['type','label','key','cooldown','duration','color','animation']);
  if(!ABILITY_TYPES.includes(a.type))throw Error('Unsupported ability type');
- const key=a.key??String(i+1);if(!ABILITY_KEYS.includes(key)||seen.has(key))throw Error('Invalid or duplicate ability key');seen.add(key);
+ const key=a.key??ABILITY_KEYS[i];if(!ABILITY_KEYS.includes(key)||seen.has(key))throw Error('Invalid or duplicate ability key');seen.add(key);
  const color=a.color??(a.type==='Fire'?'#ff8a32':'#67c7ff');if(typeof color!=='string'||!/^#[0-9a-f]{6}$/i.test(color))throw Error('Invalid ability color');
  const duration=number(a.duration??(a.type==='Dash'?.3:1.2),.15,a.type==='Dash'?.65:5,'duration');
  const cooldown=number(a.cooldown??3,Math.max(.5,duration),30,'cooldown');

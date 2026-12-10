@@ -151,3 +151,6 @@ Follow MCP POV is enabled by default for new explicit camera requests while the 
 
 ## V15 character controls
 Per-character jump/sprint, movement speed, jump height, extra air jumps and four custom abilities. Fire and Aura are bounded fictional visuals; Dash changes local movement; Animation plays an existing named clip. Buttons and key bindings are generated from saved controls. Free camera retains its navigation controls. Editing controls takes effect on next Play. No combat damage or native Roblox ability export.
+
+## V16 avatar profile
+Import GLB from the StudioActor inspector (local browser storage), preserve animations, map exact locomotion clips, enable optional non-graphic arcade zombie tag waves. Eight ability slots. Arena is a flat-floor playtest prototype, not a full combat engine. No remote binary transfer, automatic prop attachment, or native Roblox export.
