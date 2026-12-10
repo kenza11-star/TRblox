@@ -1,0 +1,60 @@
+name: Native Rustudio APK preview
+on:
+  pull_request:
+    paths:
+      - 'native/rustudio'
+      - '.gitmodules'
+      - '.github/workflows/native-rustudio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Verify pinned engine and source license
+        run: |
+          test "$(git -C native/rustudio rev-parse HEAD)" = "6ec905d8e050e1d2f02586ad6c4145d052cee9b2"
+          test -s native/rustudio/LICENSE
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install toolchains
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --target aarch64-linux-android
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Build upstream native preview
+        working-directory: native/rustudio
+        env:
+          RUSTUP_TOOLCHAIN: '1.95.0'
+          CARGO_INCREMENTAL: '0'
+          RUSTUDIO_NO_UPDATE_CHECK: '1'
+        run: bash tools/android/build-apk.sh --arm64
+      - name: Verify APK and package attribution
+        run: |
+          mkdir -p native-preview
+          shopt -s nullglob
+          apks=(native/rustudio/target/android/rustudio-*-arm64-v8a.apk)
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          "$sdk/build-tools/35.0.0/apksigner" verify "$apk"
+          unzip -Z1 "$apk" > native-preview/apk-contents.txt
+          grep -Fx 'classes.dex' native-preview/apk-contents.txt
+          grep -Fx 'lib/arm64-v8a/librustudio_android.so' native-preview/apk-contents.txt
+          cp "$apk" native-preview/
+          cp native/rustudio/LICENSE native-preview/LICENSE
+          printf '%s\n' 'Unmodified Rustudio engine; GPL-3.0-only' 'Source: https://github.com/rustudio-org/rustudio/tree/6ec905d8e050e1d2f02586ad6c4145d052cee9b2' 'Build recipe: .github/workflows/native-rustudio.yml in TRblox' 'Debug signing; not a production TRblox APK.' > native-preview/SOURCE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustudio-native-preview-arm64
+          path: native-preview/
+          if-no-files-found: error
