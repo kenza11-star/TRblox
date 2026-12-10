@@ -160,3 +160,6 @@ File → Import character ZIP → select a character ZIP (humanoid_mobile.glb et
 
 ## V18 scene batch editor
 Explorer → Batch filters Workspace parts by name and class and selects up to 500 at once. Change anchor, collision, shadows, material, transparency and color in one revision-checked batch. Unselected objects are unchanged; no deletion. No backend changes required.
+
+## V19 built-in model library
+AI 3D → Free models · CC0 opens eight bundled Kenney nature/furniture GLBs with search, pack filter, actual 3D preview, editable placement height and optional box collision. Stable asset IDs are resolved from the application rather than browser storage, so the models remain available on other devices using the same release. No extra engine or runtime dependencies. Existing imported assets are unchanged. Roblox native export still requires importing the original GLB. Current asset renderer limits remain in place.
