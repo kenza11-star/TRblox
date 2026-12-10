@@ -16,9 +16,9 @@ export class StudioVisuals{
  this.localSettings=visualSettings(input);const env=this.sceneEnv;const hex=c=>'#'+c.map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');const s=this.settings=visualSettings(env?{...this.localSettings,sky:hex(env.SkyColor),sun:env.SunIntensity,ambient:env.AmbientIntensity,exposure:env.Exposure,fog:env.FogDensity,shadows:env.Shadows,bloom:env.Bloom}:this.localSettings),v=this.v,r=v.renderer;
  v.scene.background.set(s.sky);v.scene.fog.color.set(s.sky);v.scene.fog.density=s.fog;
  v.sun.intensity=s.sun;v.hemi.intensity=s.ambient;v.sun.color.set(s.preset==='Sunset'?0xffbb83:s.preset==='Night'?0x98b8ff:0xfff4e6);
- if(env){v.sun.color.setRGB(...env.SunColor,T.SRGBColorSpace);const az=T.MathUtils.degToRad(env.SunAzimuth),el=T.MathUtils.degToRad(env.SunElevation);v.sun.position.set(Math.cos(el)*Math.sin(az)*65,Math.sin(el)*65,Math.cos(el)*Math.cos(az)*65);}else v.sun.position.set(32,55,24);
- r.toneMapping=env||s.bloom||s.preset!=='Studio'?T.ACESFilmicToneMapping:T.NoToneMapping;r.toneMappingExposure=s.exposure;
- r.shadowMap.enabled=s.shadows&&s.quality!=='Low';v.sun.castShadow=r.shadowMap.enabled;
+ if(env){v.sun.color.setRGB(...env.SunColor,T.SRGBColorSpace);const az=T.MathUtils.degToRad(env.SunAzimuth),el=T.MathUtils.degToRad(env.SunElevation);v.sun.position.set(Math.cos(el)*Math.sin(az)*65,Math.sin(el)*65,Math.cos(el)*Math.cos(az)*65);}else v.sun.position.set(32,55,24);v.sun.userData.directionOffset=v.sun.position.clone();v.scene.add(v.sun.target);
+ r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=s.exposure;
+ r.shadowMap.enabled=s.shadows&&s.quality!=='Low';v.sun.castShadow=r.shadowMap.enabled;v.sun.shadow.normalBias=.035;const shadowSize=s.quality==='High'?2048:1024;if(v.sun.shadow.mapSize.x!==shadowSize){v.sun.shadow.mapSize.set(shadowSize,shadowSize);v.sun.shadow.map?.dispose();v.sun.shadow.map=null;}
  const ratio=Math.min(globalThis.devicePixelRatio||1,{Low:.8,Balanced:1.25,High:1.75}[s.quality]);
  if(r.getPixelRatio()!==ratio){r.setPixelRatio(ratio);r.setSize(Math.max(1,v.host.clientWidth),Math.max(1,v.host.clientHeight),false);}
  // Optional environment reflections for materials. Generate once, not per frame.
@@ -67,5 +67,5 @@ export class StudioVisuals{
  const arr=p.points.geometry.attributes.position.array;
  for(let i=0;i<p.seed.length;i++){const {a,r,t}=p.seed[i],age=(t+this.clock*(p.kind==='Sparks'?.8:p.kind==='Mist'?.13:.22))%1,angle=a+this.clock*.35,spread=p.kind==='Mist'?4:2;const radius=spread*r*(.5+age);arr[i*3]=Math.cos(angle)*radius;arr[i*3+1]=mesh.scale.y*.5+(p.kind==='Sparks'?7*age*(1-age):p.kind==='Mist'?age*3:1+Math.sin(angle+t)*1.5);arr[i*3+2]=Math.sin(angle)*radius;}p.points.geometry.attributes.position.needsUpdate=true;
  }
- render(dt){this.updateLights();this.updateParticles(dt);this.emitters.frame(dt);if(this.settings.bloom&&this.settings.quality!=='Low'&&this.composer)this.composer.render(dt);else this.v.renderer.render(this.v.scene,this.v.camera);}
+ render(dt){const v=this.v,focus=v.player?.character?.position??v.orbit.target;if(v.sun.castShadow){const offset=v.sun.userData.directionOffset??=v.sun.position.clone();const x=Math.round(focus.x/4)*4,z=Math.round(focus.z/4)*4,y=Math.round(focus.y/4)*4;v.sun.target.position.set(x,y,z);v.sun.position.copy(v.sun.target.position).add(offset);v.sun.target.updateMatrixWorld();}this.updateLights();this.updateParticles(dt);this.emitters.frame(dt);if(this.settings.bloom&&this.settings.quality!=='Low'&&this.composer)this.composer.render(dt);else this.v.renderer.render(this.v.scene,this.v.camera);}
 }

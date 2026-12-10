@@ -37,9 +37,9 @@ export function cinematicTracks({target=[0,2,0],duration=8,radius=24,height=10,m
  return [{target:'camera',channel:'CameraPosition',keys},{target:'camera',channel:'CameraTarget',keys:[{time:0,value:[...target],ease:'Linear'},{time:duration,value:[...target],ease:'Linear'}]}];
 }
 export const ENVIRONMENTS={
- Day:{RobloxClockTime:14,SkyColor:[.67,.78,.88],SunColor:[1,.94,.84],SunIntensity:2,AmbientIntensity:1.5,SunElevation:55,Exposure:1,FogDensity:.002},
- Sunset:{RobloxClockTime:18,SkyColor:[.72,.42,.32],SunColor:[1,.68,.39],SunIntensity:1.7,AmbientIntensity:.65,SunElevation:8,Exposure:1,FogDensity:.004},
- Night:{RobloxClockTime:0,SkyColor:[.07,.10,.19],SunColor:[.50,.64,1],SunIntensity:.25,AmbientIntensity:.4,SunElevation:20,Exposure:.8,FogDensity:.003},
+ Day:{RobloxClockTime:14,SkyColor:[.67,.78,.88],SunColor:[1,.94,.84],SunIntensity:2,AmbientIntensity:1.5,SunElevation:55,Exposure:1,FogDensity:0},
+ Sunset:{RobloxClockTime:18,SkyColor:[.72,.42,.32],SunColor:[1,.68,.39],SunIntensity:1.7,AmbientIntensity:.65,SunElevation:8,Exposure:1,FogDensity:0},
+ Night:{RobloxClockTime:0,SkyColor:[.07,.10,.19],SunColor:[.50,.64,1],SunIntensity:.25,AmbientIntensity:.4,SunElevation:20,Exposure:.8,FogDensity:0},
  Fog:{RobloxClockTime:9,SkyColor:[.55,.62,.64],SunColor:[.85,.9,.92],SunIntensity:.7,AmbientIntensity:1,SunElevation:35,Exposure:1,FogDensity:.025}
 };
 export function environmentOperations(preset,existing,lightingId,id){

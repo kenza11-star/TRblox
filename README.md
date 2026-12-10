@@ -126,3 +126,6 @@ Mobile dock bounds follow the measured bottom-panel height, keeping tool tabs cl
 
 ## V10 natural world
 Advanced > Generate natural world creates a continuous editable terrain mesh, curved vegetation, rocks and PBR surfaces. Legacy block generation remains separate. The new terrain is not native Roblox voxel terrain. Matching native Roblox export requires mesh assets.
+
+### V10.0-dev.2 physical rendering and playtest
+Procedural materials synthesize separate seamless 256px albedo, height and roughness maps; real Poly Haven maps remain supported. New scenes and regular lighting presets default to zero fog (explicit Fog remains available). ACES tone mapping, higher primitive tessellation, tracked soft-shadow area, and optional bulk PBR upgrade. Terrain uses exact static triangle collision for the sphere-based player; Cannon Trimesh does not handle all dynamic box contacts. Custom GLB player uses weighted crossfades and render-position interpolation. Explicit scene particles fade at lifetime boundaries. Human-only project deletion UI requires updated backend; no MCP deletion tool. Published project history is protected. No Unreal/Genshin-equivalent renderer or measured device benchmark claimed.

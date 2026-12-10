@@ -8,12 +8,13 @@ import {TimelinePreview} from './timeline-preview.js';
 import {AdvancedPreview} from './advanced-preview.js';
 import {AssetScene} from './asset-library.js';
 import {MeshOverlay} from './mesh-overlay.js';
+import {terrainCollider} from './terrain-physics.js';
 const rad=Math.PI/180,deg=180/Math.PI;
 const rounded=x=>Math.round(x*10000)/10000;
 export class Viewport{
  constructor(host,callbacks){
   this.host=host;this.cb=callbacks;this.meshes=new Map();this.nodes=new Map();this.mode='select';this.playing=false;this.dragging=false;this.snap=true;this.step=1;
-  this.scene=new T.Scene();this.scene.background=new T.Color(0xc3cbd6);this.scene.fog=new T.FogExp2(0xc3cbd6,.0045);
+  this.scene=new T.Scene();this.scene.background=new T.Color(0xc3cbd6);this.scene.fog=new T.FogExp2(0xc3cbd6,0);
   this.camera=new T.PerspectiveCamera(50,1,.1,5000);this.camera.position.set(26,15,30);
   this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
   host.appendChild(this.renderer.domElement);this.canvas=this.renderer.domElement;
@@ -21,7 +22,7 @@ export class Viewport{
   this.grid=new T.GridHelper(512,128,0x969ba3,0x969ba3);this.grid.position.y=-.025;this.scene.add(this.grid);
   const check=document.createElement('canvas');check.width=check.height=64;const ctx=check.getContext('2d');ctx.fillStyle='#9da2ab';ctx.fillRect(0,0,64,64);ctx.fillStyle='#aeb3bb';ctx.fillRect(0,0,32,32);ctx.fillRect(32,32,32,32);this.checker=new T.CanvasTexture(check);this.checker.colorSpace=T.SRGBColorSpace;this.checker.wrapS=this.checker.wrapT=T.RepeatWrapping;this.checker.repeat.set(128,128);this.checker.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());this.guide=new T.Mesh(new T.PlaneGeometry(1024,1024),new T.MeshBasicMaterial({map:this.checker}));this.guide.rotation.x=-Math.PI/2;this.guide.position.y=-.065;this.scene.add(this.guide);
   this.axes=new T.AxesHelper(3);this.axes.visible=false;this.scene.add(this.axes);
-  this.hemi=new T.HemisphereLight(0xe7f2ff,0x888078,1.85);this.scene.add(this.hemi);const sun=this.sun=new T.DirectionalLight(0xfff4e6,2.0);sun.position.set(32,55,24);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;sun.shadow.camera.far=130;sun.shadow.bias=-.0002;this.scene.add(sun);
+  this.hemi=new T.HemisphereLight(0xe7f2ff,0x888078,1.85);this.scene.add(this.hemi);const sun=this.sun=new T.DirectionalLight(0xfff4e6,2.0);sun.position.set(32,55,24);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;sun.shadow.camera.far=170;sun.shadow.camera.near=.5;sun.shadow.bias=-.0002;this.scene.add(sun);
   const spawn=document.createElement('canvas');spawn.width=spawn.height=128;const sc=spawn.getContext('2d');sc.strokeStyle='#30343b';sc.lineWidth=5;sc.beginPath();sc.arc(64,64,24,0,Math.PI*2);sc.stroke();for(let i=0;i<8;i++){const a=i*Math.PI/4;sc.beginPath();sc.moveTo(64+Math.cos(a)*24,64+Math.sin(a)*24);sc.lineTo(64+Math.cos(a+.17)*49,64+Math.sin(a+.17)*49);sc.lineTo(64+Math.cos(a+.35)*25,64+Math.sin(a+.35)*25);sc.stroke();}this.spawnTexture=new T.CanvasTexture(spawn);this.spawnTexture.colorSpace=T.SRGBColorSpace;this.spawnGeometry=new T.PlaneGeometry(.8,.8);this.spawnMaterial=new T.MeshBasicMaterial({map:this.spawnTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
   this.gizmo=new TransformControls(this.camera,this.canvas);this.gizmo.setSize(.78);this.scene.add(this.gizmo.getHelper());
   this.gizmo.addEventListener('dragging-changed',e=>{this.dragging=e.value;this.orbit.enabled=!e.value;this.cb.drag?.(e.value);});
@@ -30,7 +31,7 @@ export class Viewport{
   this.canvas.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,id:e.pointerId,blocked:this.dragging||!!this.gizmo.axis};});
   this.canvas.addEventListener('pointercancel',()=>{start=null;});
   this.canvas.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId||start.blocked||this.dragging||this.gizmo.axis||Math.hypot(e.clientX-start.x,e.clientY-start.y)>7||this.playing||this.timeline.active)return;const r=this.canvas.getBoundingClientRect();if(!r.width||!r.height)return;this.ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),this.camera);const hits=this.ray.intersectObjects([...this.meshes.values()],false);this.cb.select(hits[0]?.object.userData.id||null);});
-  this.geometries={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,24,16),Cylinder:new T.CylinderGeometry(.5,.5,1,24).rotateZ(Math.PI/2),Wedge:this.wedge()};
+  this.geometries={Block:new T.BoxGeometry(1,1,1),Ball:new T.SphereGeometry(.5,40,28),Cylinder:new T.CylinderGeometry(.5,.5,1,40).rotateZ(Math.PI/2),Wedge:this.wedge()};
   this.visuals=new StudioVisuals(this);this.timeline=new TimelinePreview(this);this.advanced=new AdvancedPreview(this);this.assets=new AssetScene(this);this.meshOverlay=new MeshOverlay(this);
   this.resize=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(w<1||h<1)return;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.visuals.resize(w,h);});this.resize.observe(host);
   this.last=performance.now();this.frames=0;this.fpsAt=this.last;this.renderer.setAnimationLoop(t=>this.frame(t));
@@ -49,7 +50,7 @@ export class Viewport{
    m.geometry=this.geometries[k]||this.geometries.Block;m.position.fromArray(p.Position||[0,0,0]);m.rotation.set(...(p.Orientation||[0,0,0]).map(x=>x*rad),'YXZ');m.scale.fromArray(p.Size||[4,1,2]);
    const materialSignature=JSON.stringify([n.name==='Baseplate',n.className,p.Material,p.Color,p.Transparency,p.Reflectance,p.CastShadow,p.Size,...Object.keys(p).filter(k=>k.startsWith('PBR')).sort().map(k=>[k,p[k]])]);
    if(restore||m.userData.materialSignature!==materialSignature){m.userData.materialSignature=materialSignature;
-   if(n.name==='Baseplate'&&n.className==='Part'){if(!m.userData.baseTexture){m.userData.baseTexture=this.checker.clone();m.userData.baseTexture.needsUpdate=true;}m.userData.baseTexture.repeat.set(Math.max(1,m.scale.x/8),Math.max(1,m.scale.z/8));m.material.map=m.userData.baseTexture;m.material.color.set(0xffffff);}else{if(m.userData.baseTexture){m.userData.baseTexture.dispose();delete m.userData.baseTexture;}m.material.map=null;m.material.color.setRGB(...(p.Color||[.64,.64,.64]),T.SRGBColorSpace);}m.material.needsUpdate=true;m.material.opacity=1-(p.Transparency||0);m.material.transparent=m.material.opacity<1;m.material.depthWrite=!m.material.transparent;this.visuals.material(m.material,p);m.material.wireframe=this.wireframe||false;m.castShadow=p.CastShadow!==false;m.receiveShadow=true;}
+   if(n.name==='Baseplate'&&n.className==='Part'&&p.PBREnabled!==true){if(!m.userData.baseTexture){m.userData.baseTexture=this.checker.clone();m.userData.baseTexture.needsUpdate=true;}m.userData.baseTexture.repeat.set(Math.max(1,m.scale.x/8),Math.max(1,m.scale.z/8));m.material.map=m.userData.baseTexture;m.material.color.set(0xffffff);}else{if(m.userData.baseTexture){m.userData.baseTexture.dispose();delete m.userData.baseTexture;}m.material.map=null;m.material.color.setRGB(...(p.Color||[.64,.64,.64]),T.SRGBColorSpace);}m.material.needsUpdate=true;m.material.opacity=1-(p.Transparency||0);m.material.transparent=m.material.opacity<1;m.material.depthWrite=!m.material.transparent;this.visuals.material(m.material,p);m.material.wireframe=this.wireframe||false;m.castShadow=p.CastShadow!==false;m.receiveShadow=true;}
   }
   this.guide.visible=this.grid.visible&&!nodes.some(n=>n.name==='Baseplate');this.visuals.syncScene(this.nodes);this.advanced.sync(this.nodes);this.assets.sync(this.nodes);this.timeline.sync(this.nodes);this.select(this.selected);
  }
@@ -67,7 +68,8 @@ export class Viewport{
   this.timeline.stop();
   if(this.playing)return;
   this.world=new C.World({gravity:new C.Vec3(0,-gravity,0)});this.world.broadphase=new C.SAPBroadphase(this.world);this.world.allowSleep=true;this.world.defaultContactMaterial.friction=.5;this.world.defaultContactMaterial.restitution=.12;this.world.solver.iterations=10;
-  this.bodies=[];for(const [id,m] of this.meshes){const n=this.nodes.get(id),p=n.properties;if(p.CanCollide===false&&p.Anchored!==false)continue;const [x,y,z]=m.scale.toArray();let shape=new C.Box(new C.Vec3(x/2,y/2,z/2));if(p.Shape==='Ball'&&Math.abs(x-y)<.001&&Math.abs(x-z)<.001)shape=new C.Sphere(x/2);
+  const terrainByPart=new Map([...this.nodes.values()].filter(n=>n.className==='StudioGeometry'&&n.properties.SourceFormat==='terrain-grid').map(n=>[n.parentId,n.properties]));
+  this.bodies=[];for(const [id,m] of this.meshes){const n=this.nodes.get(id),p=n.properties;if(p.CanCollide===false&&p.Anchored!==false)continue;const [x,y,z]=m.scale.toArray();let shape=new C.Box(new C.Vec3(x/2,y/2,z/2));if(p.Shape==='Ball'&&Math.abs(x-y)<.001&&Math.abs(x-z)<.001)shape=new C.Sphere(x/2);const terrain=terrainByPart.get(id);if(terrain&&p.Anchored!==false)shape=terrainCollider(terrain,[x,y,z]);
    const body=new C.Body({mass:p.Anchored===false?Math.max(.01,x*y*z):0,shape,position:new C.Vec3(...m.position.toArray()),quaternion:new C.Quaternion(...m.quaternion.toArray()),collisionResponse:p.CanCollide!==false,linearDamping:.02,angularDamping:.06});this.world.addBody(body);this.bodies.push({body,m});}
   this.physicsAccumulator=0;this.playing=true;this.gizmo.detach();if(this.outline)this.outline.visible=false;
  }

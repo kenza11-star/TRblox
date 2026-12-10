@@ -71,3 +71,5 @@
 .dialog-error{margin:8px 0 0;padding:8px;border:1px solid #a45353;background:#332526;color:#f4c2c2;overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px}
 
 @media(max-width:650px){.workspace>.dock{bottom:var(--panel-covered-height,30px)}.center>.panel{z-index:9;position:relative}.paneltabs{overscroll-behavior-x:contain;touch-action:pan-x}}
+
+.projectrow .project-actions{display:flex;gap:4px;flex-shrink:0}.projectrow>span{min-width:0;overflow-wrap:anywhere}.projectrow{gap:8px;align-items:center}
