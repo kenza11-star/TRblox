@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {sampleTrack,targetAllowed} from './timeline.js';
-import {createClassicAvatar,disposeClassic} from './classic-avatar.js';
+import {actorSignature,createActorPreview,resetActorPreview,disposeActorPreview} from './actor-preview.js';
 const rad=Math.PI/180;
 export class TimelinePreview{
  constructor(v){this.v=v;this.actors=new Map();this.seq=null;this.time=0;this.running=false;this.active=false;this.cameraBackup=null;this.onTime=null;}
- sync(nodes){const ids=new Set([...nodes.values()].filter(n=>n.className==='StudioActor').map(n=>n.id));for(const [id,a] of this.actors)if(!ids.has(id)){this.v.scene.remove(a.root);disposeClassic(a);this.actors.delete(id);}for(const id of ids){const n=nodes.get(id);let a=this.actors.get(id);if(!a){a=createClassicAvatar();this.actors.set(id,a);this.v.scene.add(a.root);}a.root.position.fromArray(n.properties.Position||[0,0,0]);a.root.rotation.set(...(n.properties.Orientation||[0,0,0]).map(x=>x*rad),'YXZ');for(const j of [a.head,a.torso,...a.limbs.flatMap(l=>[l.arm,l.leg])])j.rotation.set(0,0,0);}
+ sync(nodes){const ids=new Set([...nodes.values()].filter(n=>n.className==='StudioActor').map(n=>n.id));for(const [id,a] of this.actors)if(!ids.has(id)){this.v.scene.remove(a.root);disposeActorPreview(a);this.actors.delete(id);}for(const id of ids){const n=nodes.get(id);let a=this.actors.get(id);if(a&&a.signature!==actorSignature(n)){this.v.scene.remove(a.root);disposeActorPreview(a);this.actors.delete(id);a=null;}if(!a){a=createActorPreview(n);this.actors.set(id,a);this.v.scene.add(a.root);}a.root.position.fromArray(n.properties.Position||[0,0,0]);a.root.rotation.set(...(n.properties.Orientation||[0,0,0]).map(x=>x*rad),'YXZ');resetActorPreview(a);}
  if(this.seq){const next=nodes.get(this.seq.id);if(!next){this.seq=null;this.stop();}else{this.seq=next;this.time=Math.min(this.time,next.properties.Duration);if(this.active)this.apply();}}}
  select(n){if(this.seq?.id===n?.id)return;this.seq=null;this.stop();this.seq=n||null;this.time=0;this.onTime?.(0,false);}
  start(){if(!this.seq||this.v.playing||this.v.dragging)return;if(!this.active)this.begin();if(this.time>=this.seq.properties.Duration)this.time=0;this.running=true;this.apply();}

@@ -73,3 +73,37 @@
 @media(max-width:650px){.workspace>.dock{bottom:var(--panel-covered-height,30px)}.center>.panel{z-index:9;position:relative}.paneltabs{overscroll-behavior-x:contain;touch-action:pan-x}}
 
 .projectrow .project-actions{display:flex;gap:4px;flex-shrink:0}.projectrow>span{min-width:0;overflow-wrap:anywhere}.projectrow{gap:8px;align-items:center}
+
+/* V14 studio chrome: compact layered tools and readable interaction states. */
+:root{--panel:#292c30;--line:#42464b;--input:#202328;--accent:#91b8e0}
+.menu{box-shadow:0 1px 0 #101216;position:relative;z-index:10}
+.ribbon-shell{border-bottom:1px solid #111418;box-shadow:0 2px 6px #0004}
+.ribbon-tabs button.active{background:#343a43;color:#f0f4f8;box-shadow:inset 0 -2px #91b8e0}
+.toolbar .rib{border-radius:4px;border:1px solid transparent}
+.toolbar .rib:hover{background:#393f47;border-color:#555e69}
+.toolbar .rib.active{background:#334b63;border-color:#6787a8}
+.dock{background:#25282d;border-color:#41464d;box-shadow:inset 0 1px 0 #ffffff06}
+.dockhead{background:#30343a;box-shadow:inset 0 1px 0 #ffffff0b;border-bottom:1px solid #191c20}
+.dock-title{font-weight:650;letter-spacing:.01em}
+.tree-row:hover{background:#353b43}
+.tree-row.selected{background:#30465d;box-shadow:inset 2px 0 #8fb7df}
+.viewbar{background:#252a30;border-bottom:1px solid #14171b;box-shadow:0 1px 3px #0003}
+.paneltabs{background:#25292e;border-top:1px solid #454b52}
+.paneltabs button.active{background:#353b44;box-shadow:inset 0 -2px #8fb7df;color:#f0f3f7}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #91b8e0;outline-offset:1px}
+.play-top{align-items:flex-start;gap:6px}
+.play-label{background:#20252be8;border:1px solid #6f77824f;box-shadow:0 2px 7px #0003}
+.play-modes{pointer-events:auto;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.play-modes select{pointer-events:auto;touch-action:manipulation;background:#252a30f5;border:1px solid #8995a36e;color:#f2f4f7;border-radius:5px;min-height:36px;padding:5px 7px;max-width:145px}
+.play-actions{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;z-index:4;pointer-events:auto}
+.play-actions button{position:static;pointer-events:auto;touch-action:none;min-height:48px;min-width:48px;border:1px solid #ffffff65;background:#1c232ccf;border-radius:50%;color:white;font-weight:650;font-size:13px;box-shadow:0 2px 8px #0003}
+.play-actions .play-jump{width:64px;height:64px;font-size:25px}
+.play-actions button[aria-pressed=true]{background:#416685;border-color:#b4d1eb}
+.play-actions [hidden],.play-modes [hidden]{display:none!important}
+.play-crosshair{display:none;position:absolute;left:50%;top:50%;width:10px;height:10px;transform:translate(-50%,-50%);pointer-events:none;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 1px #000}
+.first-person .play-crosshair{display:block}
+.play-stick{box-shadow:inset 0 0 0 1px #ffffff15,0 2px 8px #0003}
+@media(max-width:650px){.play-top{flex-wrap:wrap}.play-label{max-width:35%}.play-modes select{min-height:34px;font-size:11px;max-width:112px}.play-actions{gap:6px;right:12px}.play-actions .play-jump{width:54px;height:54px}.play-actions button{min-width:44px;min-height:44px}}
+@media(max-height:450px){.play-top{top:5px;left:7px;right:7px}.play-actions{bottom:12px}.play-modes select{min-height:32px}.play-actions .play-jump{width:53px;height:53px}}
+
+#followMcpPov.active{color:#c6e0fa;border-color:#6787a8}#followMcpPov{font-size:10px;white-space:nowrap} @media(max-width:650px){#followMcpPov{font-size:9px;padding:2px 3px}}

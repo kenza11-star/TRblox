@@ -143,3 +143,8 @@ StudioEnvironment.AmbientOcclusion enables optional SSAO contact shading in Bala
 
 ## V13 rendering
 Generated procedural grass terrain blends shared grass, stone and sand color maps by world-space slope and low-frequency variation, with matching roughness transitions. Existing explicit Poly Haven materials are not overridden. This is procedural terrain shading, not authored multi-layer normal-map splat painting. Balanced graphics automatically lowers render pixel ratio after sustained low FPS and gradually recovers; High and Low retain fixed caps. No automatic fog or new backend schema changes.
+
+## V14 playable characters and fantasy world
+MCP `create_playable_character` persists a procedural actor directly; `set_player_view` configures the preferred camera for the next user-started playtest. Use Play to switch between third person, first person and free camera, select generated or imported animation clips, and return to editing. Geometry view hides the HDRI panorama but keeps its lighting. Detailed Fantasy supports 32–768 studs per region with terrain relief, river, collidable bridge and spawn. Procedural humanoids are stylized articulated meshes, not photorealistic reconstruction or native Roblox humanoids. Existing projects and authentication unchanged.
+
+Follow MCP POV is enabled by default for new explicit camera requests while the editor is open. Disable it in the viewport toolbar to keep camera control local. Old requests are not replayed when opening a project. Ordinary scene updates remain deferred during a live playtest.
