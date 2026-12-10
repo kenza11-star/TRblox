@@ -17,3 +17,6 @@ A shared scene model and reverse import, native TRblox branding/package ID, WASM
 
 ## V21 revision handoff
 When the V21 backend is deployed, Projects → Export to Rustudio downloads the selected cloud revision after validating the SHA-256 and showing the compatibility warnings. No automatic opening or overwrite. The button is hidden when the backend does not advertise nativeSync v1. For desktop or environments with shared filesystem access to a running native Rustudio MCP, use scripts/native-bridge.mjs for explicit pull, open, status, output, play and stop. Android sandbox file access is not established; use the manual file picker there. Native MCP is loopback-only and uses its own token, not the cloud token. No remote cloud runtime relay.
+
+## Native reverse import subset
+Projects → Import map ZIP / JSON accepts RBXLX as well. It creates a new cloud project through existing validated import_map_package, preserving supported static Part/WedgePart/SpawnLocation transforms, size, color, material, hierarchy and script text. Scripts disabled on import. Unsupported classes are skipped with warnings (including terrain, native mesh and effects); advanced properties are not preserved. Binary RBXL/RBXM and full round-trip synchronization remain unsupported. Original place is never modified.
