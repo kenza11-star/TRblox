@@ -129,3 +129,6 @@ Advanced > Generate natural world creates a continuous editable terrain mesh, cu
 
 ### V10.0-dev.2 physical rendering and playtest
 Procedural materials synthesize separate seamless 256px albedo, height and roughness maps; real Poly Haven maps remain supported. New scenes and regular lighting presets default to zero fog (explicit Fog remains available). ACES tone mapping, higher primitive tessellation, tracked soft-shadow area, and optional bulk PBR upgrade. Terrain uses exact static triangle collision for the sphere-based player; Cannon Trimesh does not handle all dynamic box contacts. Custom GLB player uses weighted crossfades and render-position interpolation. Explicit scene particles fade at lifetime boundaries. Human-only project deletion UI requires updated backend; no MCP deletion tool. Published project history is protected. No Unreal/Genshin-equivalent renderer or measured device benchmark claimed.
+
+## V11 environment authoring
+Modular editable tree, grass, fern, flowers, rock, log, ruin, and building recipes; detailed Forest, River, City, Ruins and Meadow scene generators. MCP exposes environment_catalog, create_environment_asset, generate_environment. Bounded procedural geometry, no automatic fog, no external asset downloads, no photogrammetry or Unreal equivalence. Native export requires actual mesh asset IDs.
