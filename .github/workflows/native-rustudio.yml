@@ -1,8 +1,10 @@
-name: Native Rustudio APK preview
+name: TRblox Studio native Android
 on:
   pull_request:
     paths:
       - 'native/rustudio'
+      - 'native/overlay/**'
+      - 'scripts/apply-native-overlay.py'
       - '.gitmodules'
       - '.github/workflows/native-rustudio.yml'
   workflow_dispatch:
@@ -31,7 +33,9 @@ jobs:
           sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
-      - name: Build upstream native preview
+      - name: Apply TRblox native overlay
+        run: python3 scripts/apply-native-overlay.py native/rustudio
+      - name: Build TRblox Studio APK
         working-directory: native/rustudio
         env:
           RUSTUP_TOOLCHAIN: '1.95.0'
@@ -50,11 +54,14 @@ jobs:
           unzip -Z1 "$apk" > native-preview/apk-contents.txt
           grep -Fx 'classes.dex' native-preview/apk-contents.txt
           grep -Fx 'lib/arm64-v8a/librustudio_android.so' native-preview/apk-contents.txt
-          cp "$apk" native-preview/
+          "$sdk/build-tools/35.0.0/aapt2" dump badging "$apk" > native-preview/badging.txt
+          grep -F "package: name='com.trblox.studio'" native-preview/badging.txt
+          grep -F "application-label:'TRblox Studio'" native-preview/badging.txt
+          cp "$apk" native-preview/TRblox-Studio-arm64.apk
           cp native/rustudio/LICENSE native-preview/LICENSE
-          printf '%s\n' 'Unmodified Rustudio engine; GPL-3.0-only' 'Source: https://github.com/rustudio-org/rustudio/tree/6ec905d8e050e1d2f02586ad6c4145d052cee9b2' 'Build recipe: .github/workflows/native-rustudio.yml in TRblox' 'Debug signing; not a production TRblox APK.' > native-preview/SOURCE.txt
+          printf '%s\n' 'TRblox Studio is a modified Rustudio build; GPL-3.0-only' 'Source: https://github.com/rustudio-org/rustudio/tree/6ec905d8e050e1d2f02586ad6c4145d052cee9b2' 'Build recipe: .github/workflows/native-rustudio.yml in TRblox' 'Overlay source: native/overlay/ and scripts/apply-native-overlay.py in TRblox' 'Debug signing; not a production release.' > native-preview/SOURCE.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: rustudio-native-preview-arm64
+          name: trblox-studio-native-arm64
           path: native-preview/
           if-no-files-found: error
