@@ -123,3 +123,6 @@ Pin CI to Ubuntu 24.04 for the Playwright version in use. Advanced and AI 3D fol
 
 ### V9.0-dev.10 mobile and render fixes
 Mobile dock bounds follow the measured bottom-panel height, keeping tool tabs clickable. Late upstream 401 responses no longer overwrite login cookies; explicit logout still clears them. Rendering pauses behind authentication and in hidden tabs. Static beams avoid redundant position-buffer uploads; LOD preserves intentionally hidden meshes such as the custom player source proxy. The browser smoke test keeps its original mobile interaction, without forced clicks.
+
+## V10 natural world
+Advanced > Generate natural world creates a continuous editable terrain mesh, curved vegetation, rocks and PBR surfaces. Legacy block generation remains separate. The new terrain is not native Roblox voxel terrain. Matching native Roblox export requires mesh assets.
