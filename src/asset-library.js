@@ -2,10 +2,11 @@ import * as T from 'three';
 import {loadPolyHavenModel} from './polyhaven-model.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {inspectGLB,MAX_GLB,safeModelURL} from './asset-contract.js';
+import {builtinAsset,readBuiltinAsset} from './builtin-assets.js';
 let dbPromise;
 function db(){return dbPromise??=new Promise((resolve,reject)=>{const req=indexedDB.open('trblox-assets-v2',1);req.onupgradeneeded=()=>req.result.createObjectStore('assets',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>{dbPromise=null;reject(req.error);};});}
 async function tx(mode,fn){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('assets',mode),req=fn(t.objectStore('assets'));t.oncomplete=()=>resolve(req.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});}
-export const getAsset=id=>tx('readonly',s=>s.get(id));
+export const getAsset=id=>builtinAsset(id)?readBuiltinAsset(id):tx('readonly',s=>s.get(id));
 export async function listAssets(){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('assets'),q=t.objectStore('assets').openCursor(),out=[];q.onsuccess=()=>{const c=q.result;if(!c)return;const {bytes,...meta}=c.value;out.push(meta);c.continue();};t.oncomplete=()=>resolve(out);t.onerror=()=>reject(t.error);});}
 export async function saveAsset(name,buffer,id=crypto.randomUUID()){const meta=inspectGLB(buffer);await tx('readwrite',s=>s.put({id,name:String(name).slice(0,100),bytes:buffer,meta,createdAt:Date.now()}));const stored=await getAsset(id);if(!stored||stored.bytes.byteLength!==buffer.byteLength)throw Error('Local asset verification failed');return {id,name,meta};}
 export async function fetchGLB(url){const r=await fetch(safeModelURL(url),{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(120000)});if(!r.ok)throw Error('Download HTTP '+r.status);if(Number(r.headers.get('content-length'))>MAX_GLB)throw Error('Model exceeds 40 MiB preview limit; download original instead');const reader=r.body?.getReader();if(!reader)throw Error('Streaming response unavailable');let length=0;const chunks=[];try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>MAX_GLB){await reader.cancel();throw Error('Model exceeds preview limit; download original instead');}chunks.push(value);}}finally{reader.releaseLock();}const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}inspectGLB(bytes.buffer);return bytes.buffer;}
