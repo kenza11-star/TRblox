@@ -2,13 +2,15 @@ import * as T from 'three';
 import * as C from 'cannon-es';
 import {joystickVector,motorVelocity,configurePlayerContacts} from './locomotion.js';
 import {LocomotionBlend} from './locomotion-blend.js';
+import {validatePlayerControls,AbilityClock} from './player-controls.js';
+import {AbilityEffects} from './ability-effects.js';
 import {CLASSIC_HEIGHT,createClassicAvatar,classicPose,animateClassic,disposeClassic} from './classic-avatar.js';
 export function jumpSpeed(g,height=5){return g>0?Math.sqrt(2*g*height):0;}
 export function smoothAngle(from,to,dt){return from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*(1-Math.exp(-dt*14));}
 export function movement(x,z,yaw){const n=Math.max(1,Math.hypot(x,z));return [(x*Math.cos(yaw)+z*Math.sin(yaw))/n,(-x*Math.sin(yaw)+z*Math.cos(yaw))/n];}
 export function grounded(contacts,body){return contacts.some(c=>c.enabled!==false&&((c.bi===body&&c.ni.y<-.55)||(c.bj===body&&c.ni.y>.55)));}
 export class Player{
- constructor(viewport,ui,status,custom=null,{mode='ThirdPerson',spawnAt=null,source=null,name=null}={}){
+ constructor(viewport,ui,status,custom=null,{mode='ThirdPerson',spawnAt=null,source=null,name=null,controls={}}={}){
  this.v=viewport;this.ui=ui;this.status=status;this.keys=new Set();this.joy=[0,0];this.yaw=0;this.pitch=.38;this.distance=14;this.camDistance=this.distance;this.ray=new T.Raycaster();this.colliders=[...viewport.meshes.values()].filter(m=>m!==source&&viewport.nodes.get(m.userData.id)?.properties.CanCollide!==false);this.first=false;this.mode='ThirdPerson';this.manualClip=null;this.name=name||(custom?'Custom character':'Classic R6');this.sprint=false;this.flyUp=false;this.flyDown=false;this.phase=0;this.jumpBuffer=0;this.coyote=0;this.live=true;this.abort=new AbortController();this.grounded=false;this.clock=0;
  this.oldCamera=viewport.camera.position.clone();this.oldTarget=viewport.orbit.target.clone();this.oldGrid=viewport.grid.visible;this.oldGuide=viewport.guide.visible;this.oldAxes=viewport.axes.visible;viewport.orbit.enabled=false;viewport.grid.visible=false;viewport.guide.visible=false;viewport.axes.visible=false;
  const bounds=new T.Box3(),spawns=[...viewport.meshes.entries()].filter(([id])=>viewport.nodes.get(id)?.className==='SpawnLocation');
@@ -17,8 +19,8 @@ export class Player{
  // Three overlapping spheres approximate an upright capsule and avoid sharp wall corners.
  for(const y of [-1.58,0,1.58])this.body.addShape(new C.Sphere(.89),new C.Vec3(0,y,0));
  this.body.updateMassProperties();configurePlayerContacts(viewport.world,this.body);viewport.world.addBody(this.body);
- this.custom=custom;this.blend=custom?new LocomotionBlend(custom.mixer,custom.clips):null;this.avatar=custom?null:createClassicAvatar();this.character=custom?custom.holder:this.avatar.root;if(custom){const size=custom.size,h=CLASSIC_HEIGHT,scale=h/Math.max(.0001,size[1]);this.character.scale.set(...size.map(x=>Math.max(.001,x*scale)));}viewport.scene.add(this.character);
- this.controls();this.animationState='';this.status(this.name+' · Idle');
+ this.profile=validatePlayerControls(controls);this.abilityClock=new AbilityClock(this.profile.abilities);this.airJumps=this.profile.airJumps;this.abilityClip=null;this.abilityEffects=new AbilityEffects(viewport.scene);this.abilityButtons=new Map();this.custom=custom;this.blend=custom?new LocomotionBlend(custom.mixer,custom.clips):null;this.avatar=custom?null:createClassicAvatar();this.character=custom?custom.holder:this.avatar.root;if(custom){const size=custom.size,h=CLASSIC_HEIGHT,scale=h/Math.max(.0001,size[1]);this.character.scale.set(...size.map(x=>Math.max(.001,x*scale)));}viewport.scene.add(this.character);
+ this.controls();this.buildAbilityHUD();this.animationState='';this.status(this.name+' · Idle');
  this.character.rotation.y=Math.PI;
  this.after(0);this.setView(mode);this.updateCamera(0,true);
  }
@@ -26,7 +28,7 @@ export class Player{
  controls(){
  const {stick,nub,jump,view,respawn,look}=this.ui;
  const keys=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','shift','q','e'];
- this.on(window,'keydown',e=>{const k=e.key.toLowerCase();if(keys.includes(k)){e.preventDefault();this.keys.add(k);if(k===' '&&!e.repeat&&this.mode!=='Free')this.jumpBuffer=.15;}if(k==='v'&&!e.repeat)this.toggleView();});
+ this.on(window,'keydown',e=>{const k=e.key.toLowerCase();if(keys.includes(k)){e.preventDefault();this.keys.add(k);if(k===' '&&!e.repeat&&this.mode!=='Free')this.jumpBuffer=.15;}if(k==='v'&&!e.repeat)this.toggleView();if(!e.repeat&&!['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName)&&this.abilityButtons.has(k)){e.preventDefault();this.triggerAbility(k);}});
  this.on(window,'keyup',e=>this.keys.delete(e.key.toLowerCase()));
  let jp=null;
  const clear=()=>{this.keys.clear();this.joy=[0,0];this.sprint=false;this.flyUp=this.flyDown=false;this.ui.sprint?.setAttribute('aria-pressed','false');nub.style.transform='';if(jp!==null&&stick.hasPointerCapture(jp))stick.releasePointerCapture(jp);jp=null;};
@@ -48,16 +50,19 @@ export class Player{
  this.on(this.ui.zoomIn,'click',()=>{if(this.mode==='Free')this.v.camera.position.addScaledVector(this.v.camera.getWorldDirection(new T.Vector3()),3);else this.distance=Math.max(5,this.distance-3);});this.on(this.ui.zoomOut,'click',()=>{if(this.mode==='Free')this.v.camera.position.addScaledVector(this.v.camera.getWorldDirection(new T.Vector3()),-3);else this.distance=Math.min(32,this.distance+3);});
  }
 
+ buildAbilityHUD(){const host=this.ui.abilities;if(!host)return;host.replaceChildren();for(const a of this.profile.abilities){const b=document.createElement('button');b.type='button';b.className='ability-button';b.style.setProperty('--ability-color',a.color);b.dataset.abilityKey=a.key;const label=document.createElement('strong');label.textContent=a.label;const detail=document.createElement('small');detail.textContent=a.key.toUpperCase()+' · Ready';b.append(label,detail);b.setAttribute('aria-label',a.label);host.append(b);this.abilityButtons.set(a.key,{button:b,detail});this.on(b,'click',()=>this.triggerAbility(a.key));}this.updateAbilityHUD();}
+ triggerAbility(key){if(this.mode==='Free')return;const a=this.profile.abilities.find(x=>x.key===key);if(!a)return;const clip=a.animation&&this.custom?.clips.find(c=>c.name.toLowerCase()===a.animation.toLowerCase());if(a.type==='Animation'&&!clip){this.status('Animation unavailable: '+a.animation);return;}if(!this.abilityClock.trigger(key))return;this.abilityClip=clip||null;this.animationState='';this.status(a.label);this.updateAbilityHUD();}
+ updateAbilityHUD(){if(this.ui.abilities)this.ui.abilities.hidden=this.mode==='Free'||!this.profile.abilities.length;for(const [key,{button,detail}] of this.abilityButtons){const left=this.abilityClock.left(key);button.disabled=this.mode==='Free'||!!this.abilityClock.active||left>0;detail.textContent=left>0?left.toFixed(1)+' s':key.toUpperCase()+' · Ready';button.classList.toggle('casting',this.abilityClock.active?.ability.key===key);}}
  toggleView(){const modes=['ThirdPerson','FirstPerson','Free'];this.setView(modes[(modes.indexOf(this.mode)+1)%modes.length]);}
- setView(mode){if(!['ThirdPerson','FirstPerson','Free'].includes(mode))return;const before=this.mode;this.mode=mode;this.first=mode==='FirstPerson';this.character.visible=!this.first;this.ui.view.value=mode;this.ui.jump.title=mode==='Free'?'Fly up':'Jump';this.ui.jump.setAttribute('aria-label',this.ui.jump.title);if(this.ui.down)this.ui.down.hidden=mode!=='Free';if(this.ui.respawn)this.ui.respawn.textContent=mode==='Free'?'Reset view':'Respawn';this.pitch=T.MathUtils.clamp(this.pitch,mode==='ThirdPerson'?-.35:-1.45,mode==='ThirdPerson'?1.15:1.45);this.flyUp=this.flyDown=false;this.jumpBuffer=0;if(before!==mode&&mode!=='Free')this.updateCamera(0,true);this.ui.look.parentElement?.classList.toggle('first-person',this.first);}
+ setView(mode){if(!['ThirdPerson','FirstPerson','Free'].includes(mode))return;const before=this.mode;this.mode=mode;this.first=mode==='FirstPerson';this.character.visible=!this.first;this.ui.view.value=mode;this.ui.jump.hidden=mode!=='Free'&&!this.profile.jump;this.ui.sprint.hidden=mode!=='Free'&&!this.profile.sprint;this.ui.jump.title=mode==='Free'?'Fly up':'Jump';this.ui.jump.setAttribute('aria-label',this.ui.jump.title);if(this.ui.down)this.ui.down.hidden=mode!=='Free';if(this.ui.respawn)this.ui.respawn.textContent=mode==='Free'?'Reset view':'Respawn';this.pitch=T.MathUtils.clamp(this.pitch,mode==='ThirdPerson'?-.35:-1.45,mode==='ThirdPerson'?1.15:1.45);this.flyUp=this.flyDown=false;this.jumpBuffer=0;if(before!==mode&&mode!=='Free')this.updateCamera(0,true);this.ui.look.parentElement?.classList.toggle('first-person',this.first);if(mode==='Free'){this.abilityClock.clear();this.abilityClip=null;this.animationState='';this.abilityEffects.update(null,null,0);}this.updateAbilityHUD();}
 
- reset(){if(this.mode==='Free'){const p=this.renderPosition??this.body.position;this.v.camera.position.set(p.x,p.y+5,p.z+this.distance);this.yaw=0;this.pitch=.38;return;}this.body.position.copy(this.spawn);this.body.previousPosition.copy(this.spawn);this.body.interpolatedPosition.copy(this.spawn);this.body.velocity.setZero();this.body.angularVelocity.setZero();this.body.aabbNeedsUpdate=true;this.body.wakeUp();this.renderPosition?.set(this.spawn.x,this.spawn.y,this.spawn.z);this.grounded=false;this.jumpBuffer=0;this.coyote=0;this.updateCamera(1,true);}
+ reset(){if(this.mode==='Free'){const p=this.renderPosition??this.body.position;this.v.camera.position.set(p.x,p.y+5,p.z+this.distance);this.yaw=0;this.pitch=.38;return;}this.abilityClock.clear();this.abilityClip=null;this.airJumps=this.profile.airJumps;this.animationState='';this.updateAbilityHUD();this.body.position.copy(this.spawn);this.body.previousPosition.copy(this.spawn);this.body.interpolatedPosition.copy(this.spawn);this.body.velocity.setZero();this.body.angularVelocity.setZero();this.body.aabbNeedsUpdate=true;this.body.wakeUp();this.renderPosition?.set(this.spawn.x,this.spawn.y,this.spawn.z);this.grounded=false;this.jumpBuffer=0;this.coyote=0;this.updateCamera(1,true);}
  before(dt){
  const k=this.keys;let x=this.joy[0]+Number(k.has('d')||k.has('arrowright'))-Number(k.has('a')||k.has('arrowleft')),z=this.joy[1]+Number(k.has('s')||k.has('arrowdown'))-Number(k.has('w')||k.has('arrowup'));
- const [vx,vz]=movement(x,z,this.yaw),speed=k.has('shift')||this.sprint?23:16;
+ let [vx,vz]=movement(x,z,this.yaw);let speed=this.profile.sprint&&(k.has('shift')||this.sprint)?this.profile.runSpeed:this.profile.walkSpeed;if(this.abilityClock.active?.ability.type==='Dash'){if(Math.hypot(vx,vz)<.01)[vx,vz]=movement(0,-1,this.yaw);speed=Math.min(50,this.profile.runSpeed*1.6);}
  if(this.mode==='Free'){motorVelocity(this.body.velocity,0,0,dt,140);if(this.body.position.y<Math.min(-100,this.spawn.y-100)){this.body.position.copy(this.spawn);this.body.velocity.setZero();this.body.aabbNeedsUpdate=true;}return;}
  motorVelocity(this.body.velocity,vx*speed,vz*speed,dt,this.grounded?140:70);
- if(this.grounded)this.coyote=.10;else this.coyote=Math.max(0,this.coyote-dt);this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);if(this.jumpBuffer>0&&this.coyote>0){this.body.velocity.y=jumpSpeed(-this.v.world.gravity.y);this.grounded=false;this.coyote=0;this.jumpBuffer=0;}
+ if(this.grounded){this.coyote=.10;this.airJumps=this.profile.airJumps;}else this.coyote=Math.max(0,this.coyote-dt);this.jumpBuffer=Math.max(0,this.jumpBuffer-dt);if(this.profile.jump&&this.jumpBuffer>0&&(this.coyote>0||this.airJumps>0)){if(this.coyote<=0)this.airJumps--;this.body.velocity.y=jumpSpeed(-this.v.world.gravity.y,this.profile.jumpHeight);this.grounded=false;this.coyote=0;this.jumpBuffer=0;}
  if(this.body.position.y<Math.min(-100,this.spawn.y-100))this.reset();
  }
  updateGrounded(){this.grounded=this.body.velocity.y<2&&grounded(this.v.world.contacts,this.body);}
@@ -68,8 +73,8 @@ export class Player{
  if(speed>.5){const angle=Math.atan2(b.velocity.x,b.velocity.z);this.character.rotation.y=smoothAngle(this.character.rotation.y,angle,dt);}
  this.clock+=dt;this.phase=(this.phase+dt*speed*(Math.PI*2/9))%(Math.PI*2);
  const pose=classicPose({speed,vertical:b.velocity.y,grounded:this.grounded,phase:this.phase,time:this.clock});
- if(this.custom){if(this.manualClip){this.blend.setClip(this.manualClip);}else if(this.animationState!==pose.state)this.blend.setState(pose.state);this.blend.update(dt,speed);}else animateClassic(this.avatar,pose,dt,dt===0);
- if(this.animationState!==pose.state){this.animationState=pose.state;this.status(this.name+' · '+(this.manualClip?.name||pose.state));}
+ const active=this.abilityClock.active;if(this.custom){if(active&&this.abilityClip){this.blend.setClip(this.abilityClip);}else if(this.manualClip){this.blend.setClip(this.manualClip);}else if(this.animationState!==pose.state)this.blend.setState(pose.state);this.blend.update(dt,speed);}else animateClassic(this.avatar,pose,dt,dt===0);
+ if(this.animationState!==pose.state&&!active){this.animationState=pose.state;this.status(this.name+' · '+(this.manualClip?.name||pose.state));}this.abilityEffects.update(active,p,this.yaw);this.abilityClock.tick(dt);if(active&&!this.abilityClock.active){this.abilityClip=null;this.animationState='';}this.updateAbilityHUD();
  this.updateCamera(dt);
  }
  updateCamera(dt,snap=false){
@@ -82,5 +87,5 @@ export class Player{
  this.camDistance=snap||distance<this.camDistance?distance:T.MathUtils.lerp(this.camDistance,distance,1-Math.exp(-dt*9));
  cam.position.copy(target).addScaledVector(direction,this.camDistance);cam.lookAt(target);
  }
- dispose(){this.live=false;this.abort.abort();this.v.world?.removeBody(this.body);this.v.scene.remove(this.character);if(this.custom)this.custom.dispose();else disposeClassic(this.avatar);this.v.grid.visible=this.oldGrid;this.v.guide.visible=this.oldGuide;this.v.axes.visible=this.oldAxes;this.v.camera.position.copy(this.oldCamera);this.v.orbit.target.copy(this.oldTarget);this.v.orbit.enabled=true;this.v.orbit.update();this.ui.look.parentElement?.classList.remove('first-person');}
+ dispose(){this.abilityEffects.dispose();this.ui.abilities?.replaceChildren();this.live=false;this.abort.abort();this.v.world?.removeBody(this.body);this.v.scene.remove(this.character);if(this.custom)this.custom.dispose();else disposeClassic(this.avatar);this.v.grid.visible=this.oldGrid;this.v.guide.visible=this.oldGuide;this.v.axes.visible=this.oldAxes;this.v.camera.position.copy(this.oldCamera);this.v.orbit.target.copy(this.oldTarget);this.v.orbit.enabled=true;this.v.orbit.update();this.ui.look.parentElement?.classList.remove('first-person');}
 }
