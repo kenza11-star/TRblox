@@ -157,3 +157,6 @@ Import GLB from the StudioActor inspector (local browser storage), preserve anim
 
 ## V17 character package import
 File → Import character ZIP → select a character ZIP (humanoid_mobile.glb etc.) or direct GLB → Import and create. Validates size/CRC/GLB, decodes clips before project creation, stores the model locally, creates a new empty arena and active avatar, and configures existing locomotion/animation controls. Existing populated projects are never overwritten. Select reuse only for an empty existing project. ZIP source scripts and other assets are ignored; model bytes remain on this browser. Press Play for the actual imported avatar; the editor uses a procedural preview. Arcade tag waves are optional. No automatic attachment or weapon simulation.
+
+## V18 scene batch editor
+Explorer → Batch filters Workspace parts by name and class and selects up to 500 at once. Change anchor, collision, shadows, material, transparency and color in one revision-checked batch. Unselected objects are unchanged; no deletion. No backend changes required.
