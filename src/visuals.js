@@ -9,10 +9,11 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {visualSettings,materialValues} from './visual-settings.js';
 import {ENV_EXT,extDefaults} from './visual-contract.js';
 import {PBRLibrary} from './pbr.js';
+import {AdaptiveResolution} from './adaptive-resolution.js';
 import {SceneEmitters} from './scene-emitters.js';
 const LIGHTS=new Set(['PointLight','SpotLight','SurfaceLight']);
 export class StudioVisuals{
- constructor(v){this.v=v;this.lights=new Map();this.settings=visualSettings();this.size=new T.Vector2();this.clock=0;this.particles=null;this.pbr=new PBRLibrary();this.hdri=new HDRILibrary(v.renderer,v.scene);this.emitters=new SceneEmitters(v);this.apply(this.settings);}
+ constructor(v){this.v=v;this.lights=new Map();this.settings=visualSettings();this.size=new T.Vector2();this.clock=0;this.particles=null;this.resolution=new AdaptiveResolution();this.pbr=new PBRLibrary();this.hdri=new HDRILibrary(v.renderer,v.scene);this.emitters=new SceneEmitters(v);this.apply(this.settings);}
  material(m,p){const val=materialValues(p);m.metalness=val.metalness;m.roughness=val.roughness;m.emissive.copy(m.color);m.emissiveIntensity=val.emissiveIntensity;this.pbr.apply(m,p,m.map);}
  apply(input){
  this.localSettings=visualSettings(input);const env=this.sceneEnv;const hex=c=>'#'+c.map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');const s=this.settings=visualSettings(env?{...this.localSettings,sky:hex(env.SkyColor),sun:env.SunIntensity,ambient:env.AmbientIntensity,exposure:env.Exposure,fog:env.FogDensity,shadows:env.Shadows,bloom:env.Bloom}:this.localSettings),v=this.v,r=v.renderer;
@@ -21,7 +22,7 @@ export class StudioVisuals{
  if(env){v.sun.color.setRGB(...env.SunColor,T.SRGBColorSpace);const az=T.MathUtils.degToRad(env.SunAzimuth),el=T.MathUtils.degToRad(env.SunElevation);v.sun.position.set(Math.cos(el)*Math.sin(az)*65,Math.sin(el)*65,Math.cos(el)*Math.cos(az)*65);}else v.sun.position.set(32,55,24);v.sun.userData.directionOffset=v.sun.position.clone();v.scene.add(v.sun.target);
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=s.exposure;
  r.shadowMap.enabled=s.shadows&&s.quality!=='Low';v.sun.castShadow=r.shadowMap.enabled;v.sun.shadow.normalBias=.035;const shadowSize=s.quality==='High'?2048:1024;if(v.sun.shadow.mapSize.x!==shadowSize){v.sun.shadow.mapSize.set(shadowSize,shadowSize);v.sun.shadow.map?.dispose();v.sun.shadow.map=null;}
- const ratio=Math.min(globalThis.devicePixelRatio||1,{Low:.8,Balanced:1.25,High:1.75}[s.quality]);
+ const ratio=this.resolution.configure(s.quality,globalThis.devicePixelRatio||1);
  if(r.getPixelRatio()!==ratio){r.setPixelRatio(ratio);r.setSize(Math.max(1,v.host.clientWidth),Math.max(1,v.host.clientHeight),false);}
  // Optional environment reflections for materials. Generate once, not per frame.
  if((env?.Reflections!==false&&(this.hasPBR||env?.Reflections))||s.quality==='High'||s.preset==='Material preview'){
@@ -40,6 +41,7 @@ export class StudioVisuals{
  }
  syncScene(nodes){const env=[...nodes.values()].find(n=>n.className==='StudioEnvironment');const next=env?{...extDefaults(ENV_EXT),...env.properties}:null;const has=[...nodes.values()].some(n=>n.properties?.PBREnabled===true);const signature=JSON.stringify([next,has]);if(signature!==this.sceneSignature){this.sceneSignature=signature;this.sceneEnv=next;this.hasPBR=has;this.apply(this.localSettings);}else{this.syncLights(nodes);this.emitters.sync(nodes,this.settings.quality);}}
  resize(w,h){if(this.composer)this.composer.setSize(w,h);}
+ sampleFrameRate(fps){const ratio=this.resolution.sample(fps),r=this.v.renderer;if(Math.abs(r.getPixelRatio()-ratio)<.005)return;const w=Math.max(1,this.v.host.clientWidth),h=Math.max(1,this.v.host.clientHeight);r.setPixelRatio(ratio);r.setSize(w,h,false);if(this.composer){this.composer.setPixelRatio(Math.min(1,ratio));this.resize(w,h);}}
  lightParent(n,nodes){const parent=nodes.get(n.parentId);if(!parent)return null;if(parent.className==='Attachment'){const mesh=this.v.meshes.get(parent.parentId);return mesh?{mesh,attachment:parent}:null;}const mesh=this.v.meshes.get(parent.id);return mesh?{mesh}:null;}
  syncLights(nodes){
  const available=[...nodes.values()].filter(n=>LIGHTS.has(n.className)&&this.lightParent(n,nodes)).slice(0,12),keep=new Set(available.map(n=>n.id));
