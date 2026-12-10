@@ -40,7 +40,7 @@ replace("src/app.rs", '        // Files opened from Finder (double-click, Open W
             let can_open = ed.game.play.is_none() && !ed.cloud_upload_pending()
                 && !ed.live_session_open()
                 && (ed.start.visible || ed.leave_check() == crate::cloud_ui::live_status::Leave::Free);
-            if let Some((name, bytes)) = self.trblox_cloud.show(ctx, can_open) {
+            if let Some((name, bytes)) = self.trblox_cloud.show(&ctx, can_open) {
                 match Document::from_place_bytes(&bytes, name.clone()) {
                     Ok(doc) => { ed.set_document(doc); ed.info(format!("Opened TRblox cloud copy: {name}")); }
                     Err(_) => ed.error("TRblox cloud place could not be decoded"),
