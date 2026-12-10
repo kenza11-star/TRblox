@@ -1,0 +1,3 @@
+[submodule "native/rustudio"]
+	path = native/rustudio
+	url = https://github.com/rustudio-org/rustudio.git
