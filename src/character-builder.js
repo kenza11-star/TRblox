@@ -6,7 +6,7 @@ export function buildCharacter(raw){
  const body=new T.Group();body.name='BodyMotion';root.add(body);
  const block=r.style==='block',robot=r.style==='robot',mat=(color,metalness=0)=>new T.MeshStandardMaterial({color,roughness:robot?.4:.76,metalness});
  const skin=mat(r.skin,robot?.6:0),hair=mat(r.hair),shirt=mat(r.shirt,robot?.5:0),pants=mat(r.pants,robot?.5:0),boots=mat(r.boots,robot?.5:0),accent=mat(r.accent,robot?.5:0),eye=mat('#22252a'),white=mat('#f6f3ee');
- function group(parent,name,x,y,z=0){const o=new T.Group();o.name=name;o.position.set(x,y,z);parent.add(o);return o;}
+ function group(parent,name,x,y,z=0){const o=new T.Group();o.name=name;o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
  function piece(parent,name,x,y,z,w,h,d,m,shape='round'){
   let g;if(block||shape==='box')g=new T.BoxGeometry(w,h,d);else if(shape==='limb'){const radius=Math.min(w,d)/2;g=new T.CapsuleGeometry(radius,Math.max(.001,h-2*radius),5,12);g.scale(w/(2*radius),1,d/(2*radius));}else{g=new T.SphereGeometry(.5,20,12);g.scale(w,h,d);}
   const o=new T.Mesh(g,m);o.name=name;o.position.set(x,y,z);parent.add(o);return o;
@@ -37,7 +37,7 @@ export function buildCharacter(raw){
  function track(node,times,angles,axis='x'){return new T.QuaternionKeyframeTrack(node.name+'.quaternion',times,angles.flatMap(v=>axis==='z'?q(0,0,v):q(v,0,node.name.startsWith('Shoulder')?node.rotation.z:0)));}
  function cycle(name,duration,stride){const times=[0,duration/4,duration/2,duration*3/4,duration],tracks=[];for(const [s,sign] of [['L',1],['R',-1]]){const l=limbs[s];tracks.push(track(l.leg,times,[0,stride*sign,0,-stride*sign,0]),track(l.arm,times,[0,-stride*sign*.75,0,stride*sign*.75,0]),track(l.knee,times,[0,Math.max(0,-sign)*.65,0,Math.max(0,sign)*.65,0]));}return new T.AnimationClip(name,duration,tracks);}
  const idle=new T.AnimationClip('Idle',2,[track(head,[0,1,2],[0,.045,0]),track(torso,[0,1,2],[0,.025,0])]);
- const jump=new T.AnimationClip('Jump',1.15,[new T.VectorKeyframeTrack('BodyMotion.position',[0,.25,.58,.95,1.15],[0,0,0,0,.06,0,0,.55,0,0,.04,0,0,0,0]),...Object.values(limbs).flatMap(l=>[track(l.knee,[0,.25,.58,.95,1.15],[0,.5,.15,.5,0]),track(l.arm,[0,.25,.58,.95,1.15],[0,.28,-.55,.18,0])])]);
+ const jump=new T.AnimationClip('Jump',1.15,[...Object.values(limbs).flatMap(l=>[track(l.knee,[0,.25,.58,.95,1.15],[0,.5,.15,.5,0]),track(l.arm,[0,.25,.58,.95,1.15],[0,.28,-.55,.18,0])])]);
  return {root,clips:[idle,cycle('Walk',1.15,.42),cycle('Run',.65,.77),jump],recipe:r};
 }
 export function disposeCharacter(root){const materials=new Set(),geometries=new Set();root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}
