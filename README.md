@@ -154,3 +154,6 @@ Per-character jump/sprint, movement speed, jump height, extra air jumps and four
 
 ## V16 avatar profile
 Import GLB from the StudioActor inspector (local browser storage), preserve animations, map exact locomotion clips, enable optional non-graphic arcade zombie tag waves. Eight ability slots. Arena is a flat-floor playtest prototype, not a full combat engine. No remote binary transfer, automatic prop attachment, or native Roblox export.
+
+## V17 character package import
+File → Import character ZIP → select a character ZIP (humanoid_mobile.glb etc.) or direct GLB → Import and create. Validates size/CRC/GLB, decodes clips before project creation, stores the model locally, creates a new empty arena and active avatar, and configures existing locomotion/animation controls. Existing populated projects are never overwritten. Select reuse only for an empty existing project. ZIP source scripts and other assets are ignored; model bytes remain on this browser. Press Play for the actual imported avatar; the editor uses a procedural preview. Arcade tag waves are optional. No automatic attachment or weapon simulation.
