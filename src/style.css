@@ -105,3 +105,5 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .play-stick{box-shadow:inset 0 0 0 1px #ffffff15,0 2px 8px #0003}
 @media(max-width:650px){.play-top{flex-wrap:wrap}.play-label{max-width:35%}.play-modes select{min-height:34px;font-size:11px;max-width:112px}.play-actions{gap:6px;right:12px}.play-actions .play-jump{width:54px;height:54px}.play-actions button{min-width:44px;min-height:44px}}
 @media(max-height:450px){.play-top{top:5px;left:7px;right:7px}.play-actions{bottom:12px}.play-modes select{min-height:32px}.play-actions .play-jump{width:53px;height:53px}}
+
+#followMcpPov.active{color:#c6e0fa;border-color:#6787a8}#followMcpPov{font-size:10px;white-space:nowrap} @media(max-width:650px){#followMcpPov{font-size:9px;padding:2px 3px}}
